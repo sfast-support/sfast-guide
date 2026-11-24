@@ -2018,7 +2018,7 @@
   "bonus_balance": 35000
 }`,
         fields: [
-          { name: "order_id", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) dùng để poll OTP, hủy đơn, thuê lại hoặc tải file ghi âm." },
+          { name: "order_id", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) dùng để poll OTP, thuê lại số cũ hoặc tải file ghi âm." },
           { name: "phone", type: "string", desc: "Số điện thoại đã qua kiểm tra ZIN (nếu gói Check Zin) sẵn sàng nhập vào Shopee." },
           { name: "wallet_used / charge_message", type: "string", desc: "Tên ví đã trừ tiền (1 trong 5 giá trị: 'TK Chính', 'TK Khuyến Mãi 🎁', 'Gói Combo 👑', 'Lượt Miễn Phí 🎟️', 'Đa Ví (Combo/KM/Chính)') và thông báo trừ tiền đồng bộ Bot." },
           { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." }
@@ -2214,7 +2214,7 @@
         authRequired: true,
         idempotency: false,
         rateCost: "Miễn phí · 1 req/lần",
-        summary: "Khi đơn SIM nhận mã OTP qua cuộc gọi (has_audio=true), gọi endpoint này để tải trực tiếp luồng byte âm thanh (audio/ogg hoặc audio/mpeg).",
+        summary: "Khi đơn SIM nhận mã OTP qua cuộc gọi (has_audio=true), gọi endpoint này để tải trực tiếp luồng byte âm thanh đã làm sạch metadata (audio/ogg).",
         usageRules: [
           "Chỉ gọi khi GET /api/v2/sim/orders/{order_id} trả về has_audio: true.",
           "Phản hồi là binary stream (Content-Type: audio/ogg, Cache-Control: no-store), cần đọc dạng bytes (resp.content / arrayBuffer)."
@@ -2335,10 +2335,10 @@ Cache-Control: no-store
         scope: "X-SFAST-Signature (HMAC-SHA256)",
         authRequired: false,
         idempotency: false,
-        rateCost: "Push tự động · Timeout 6s · Retry 2s, 10s, 30s",
+        rateCost: "Push tự động · Timeout kết nối 2.5s / đọc 4.0s · Retry 2s, 10s, 30s",
         summary: "Khi tạo đơn (POST /orders) hoặc thuê lại (POST /rehire) có truyền webhook_url, ngay khi có mã OTP hoặc đơn kết thúc, SFAST sẽ tự động bắn HTTP POST tới webhook_url kèm chữ ký HMAC-SHA256 trong header X-SFAST-Signature: t=<ts>,v1=<hex>.",
         usageRules: [
-          "Server nhận Webhook của Sếp cần trả về HTTP 2xx (200..299) trong vòng 6 giây. Nếu quá 6 giây hoặc trả mã lỗi khác 2xx, SFAST tự động retry tối đa 3 lần với chu kỳ backoff 2 giây -> 10 giây -> 30 giây.",
+          "Server nhận Webhook của Sếp cần trả về HTTP 2xx (200..299) với thời gian kết nối tối đa 2.5 giây và đọc phản hồi tối đa 4.0 giây. Nếu quá hạn hoặc trả mã lỗi khác 2xx, SFAST tự động retry tối đa 3 lần với chu kỳ backoff 2 giây -> 10 giây -> 30 giây.",
           "Cách xác minh chữ ký chống giả mạo: Tách t=<ts> và v1=<hex> từ header X-SFAST-Signature, tính expected = HMAC_SHA256(hmac_secret, f'{ts}.{raw_body_str}') và so sánh bằng hằng thời gian (hmac.compare_digest)."
         ],
         params: [
@@ -2347,7 +2347,7 @@ Cache-Control: no-store
           { loc: "Webhook Header", name: "X-SFAST-Signature", type: "string", req: "SFAST gửi", desc: "Định dạng chuẩn: t=<ts>,v1=<hex> với <hex> = HMAC-SHA256(secret, f'{ts}.{raw_body_str}')." },
           { loc: "Webhook Header", name: "User-Agent", type: "string", req: "SFAST gửi", desc: "SFAST-Webhook/2.0 (Content-Type: application/json; charset=utf-8)." }
         ],
-        billingNote: "Hoàn toàn miễn phí. Outbound Webhook chỉ chấp nhận domain hoặc địa chỉ IP công khai hợp lệ (chặn localhost / IP nội bộ), timeout 6.0s và tự động retry theo lịch 2s -> 10s -> 30s.",
+        billingNote: "Hoàn toàn miễn phí. Outbound Webhook chỉ chấp nhận domain hoặc địa chỉ IP công khai hợp lệ (chặn localhost / IP nội bộ), timeout kết nối 2.5s / đọc phản hồi 4.0s và tự động retry theo lịch 2s -> 10s -> 30s.",
         requestBodySample: null,
         responseType: "json",
         responseSample: `{
