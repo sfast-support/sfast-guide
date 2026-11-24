@@ -1637,7 +1637,7 @@
           {
             step: "BƯỚC 3 · NHẬN OTP HOẶC HOÀN 100%",
             title: "Poll OTP Mỗi 4–5 Giây Hoặc Nhận Webhook",
-            desc: "Gọi GET /api/v2/sim/orders/{order_id} mỗi 4–5s/lần cho tới khi order_status là SUCCESS / TIMEOUT, hoặc gọi POST /cancel bất kỳ lúc nào để hủy đơn và hoàn 100% tiền ví.",
+            desc: "Gọi GET /api/v2/sim/orders/{order_id} mỗi 4–5s/lần cho tới khi order_status là SUCCESS / TIMEOUT (tự động hoàn 100% sau 6 phút nếu không có mã), hoặc gọi POST /cancel sau 120s trên các kho hỗ trợ hủy chủ động.",
             targetId: "06",
             btnLabel: "Xem #06 Poll OTP ➔"
           }
@@ -1655,7 +1655,7 @@
       }
     ];
 
-    // 10 EXEMPT ERROR CODES (KHÔNG TÍNH NGƯỠNG KHÓA TỰ ĐỘNG)
+    // 13 EXEMPT ERROR CODES (KHÔNG TÍNH NGƯỠNG KHÓA TỰ ĐỘNG)
     const AUTOBAN_EXEMPT_CODES = [
       "NO_STOCK",
       "MAINTENANCE",
@@ -1666,7 +1666,10 @@
       "TOKEN_INFLIGHT_LIMIT",
       "SERVER_BUSY",
       "SERVICE_WARMING_UP",
-      "REHIRE_COOLDOWN"
+      "REHIRE_COOLDOWN",
+      "CANCEL_NOT_SUPPORTED",
+      "CANCEL_NOT_ALLOWED_YET",
+      "ORDER_CANCEL_IN_PROGRESS"
     ];
 
     // 10 HTTP ENDPOINTS + 1 OUTBOUND WEBHOOK REFERENCE (100% DATA-DRIVEN SCHEMA)
@@ -2128,10 +2131,11 @@
         authRequired: true,
         idempotency: false,
         rateCost: "1 req / lần hủy",
-        summary: "Hủy chủ động đơn thuê SIM đang ở trạng thái PENDING bất kỳ lúc nào (không cần chờ hết 6 phút, không có cooldown). Nếu đúng thời điểm bấm hủy mà mã OTP vừa về thì hệ thống vẫn trả về SUCCESS + mã OTP; nếu chưa có OTP thì đóng đơn CANCELLED và hoàn 100% tiền về đúng ví gốc.",
+        summary: "Hủy chủ động đơn thuê SIM đang ở trạng thái PENDING sau tối thiểu 120 giây đối với các kho số hỗ trợ hủy đơn giữa chừng. Với các kho số không hỗ trợ hủy giữa chừng (giống trên Bot Telegram), đơn vẫn tiếp tục chờ OTP và tự động hoàn 100% tiền sau 6 phút nếu không có mã về. Nếu đúng thời điểm bấm hủy mà mã OTP vừa kịp về thì hệ thống trả về SUCCESS + mã OTP; nếu kho xác nhận hủy thành công và chưa có OTP thì đóng đơn CANCELLED và hoàn 100% tiền về đúng ví gốc.",
         usageRules: [
-          "Chỉ áp dụng cho đơn đang ở trạng thái PENDING. Nếu đơn đã nhận OTP (SUCCESS), API trả về 409 ORDER_ALREADY_COMPLETED.",
-          "An toàn tuyệt đối khi gọi lặp: nếu đơn đã TIMEOUT hoặc CANCELLED trước đó, API trả lại trạng thái hiện tại mà không hoàn tiền 2 lần."
+          "Áp dụng cho đơn đang PENDING đã qua tối thiểu 120 giây kể từ lúc cấp số trên các kho hỗ trợ hủy chủ động (chưa đủ 120s sẽ trả 409 CANCEL_NOT_ALLOWED_YET kèm header Retry-After).",
+          "Các kho số không hỗ trợ hủy đơn giữa chừng sẽ trả 400 CANCEL_NOT_SUPPORTED (miễn trừ Auto-Ban) và tự động hoàn tiền 100% ở phút thứ 6 giống hệt trên Bot Telegram.",
+          "An toàn tuyệt đối khi gọi lặp: nếu đơn đã nhận OTP trả 409 ORDER_ALREADY_COMPLETED; nếu đã TIMEOUT hoặc CANCELLED trước đó sẽ trả lại trạng thái hiện tại mà không hoàn tiền 2 lần."
         ],
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn thuê SIM đang PENDING (VD: SIM-2311-849201)." }
@@ -2184,8 +2188,11 @@
           { name: "refund_message", type: "string", desc: "Thông báo chi tiết số tiền và loại ví được hoàn trả." }
         ],
         errors: [
+          { code: "CANCEL_NOT_ALLOWED_YET", status: 409, exempt: true, desc: "Đơn vừa tạo chưa đủ 120 giây tối thiểu nên tổng đài chưa cho phép hủy sớm.", retry: "Miễn trừ Auto-Ban. Tiếp tục poll OTP hoặc chờ hết số giây trong Retry-After." },
+          { code: "CANCEL_NOT_SUPPORTED", status: 400, exempt: true, desc: "Kho số của gói này không hỗ trợ hủy đơn giữa chừng (giống trên Bot Telegram).", retry: "Miễn trừ Auto-Ban. Giữ đơn chờ nhận OTP; hệ thống tự hoàn 100% sau 6 phút nếu không có mã." },
+          { code: "ORDER_CANCEL_IN_PROGRESS", status: 409, exempt: true, desc: "Yêu cầu hủy đơn này đang được xử lý song song.", retry: "Miễn trừ Auto-Ban. Chờ 2–3 giây rồi kiểm tra lại trạng thái đơn." },
           { code: "ORDER_ALREADY_COMPLETED", status: 409, exempt: false, desc: "Đơn đã nhận mã OTP hoặc file ghi âm (SUCCESS) trước khi bấm hủy.", retry: "Gọi GET /orders/{order_id} để lấy mã OTP đã về." },
-          { code: "ORDER_NOT_FOUND", status: 404, exempt: false, desc: "Mã order_id không tồn tại hoặc không thuộc tài khoản.", retry: "Kiểm tra lại order_id." }
+          { code: "ORDER_NOT_FOUND", status: 404, exempt: false, desc: "Mã order_id không tồn tại hoặc không thuộc Cổng API của tài khoản.", retry: "Kiểm tra lại order_id trả về từ POST /orders." }
         ]
       },
       {
@@ -3191,16 +3198,16 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
         </div>
 
-        <!-- PANEL 4: RFC 9457 ERROR PLAYBOOK & 10 EXEMPT CODES -->
+        <!-- PANEL 4: RFC 9457 ERROR PLAYBOOK & 13 EXEMPT CODES -->
         <div class="tab-content-panel ${showErr ? 'active' : ''}" id="${tabPrefix}-errors">
           <div class="detail-section">
-            <div class="section-heading">🛡️ Chuẩn Báo Lỗi RFC 9457 &amp; 10 Mã Lỗi Khách Quan Miễn Trừ Khóa Tự Động</div>
+            <div class="section-heading">🛡️ Chuẩn Báo Lỗi RFC 9457 &amp; 13 Mã Lỗi Khách Quan Miễn Trừ Khóa Tự Động</div>
             <div class="bento-card-box">
               <p style="margin-bottom: 8px;">
                 Mọi phản hồi lỗi đều trả về JSON chuẩn <code>application/problem+json</code> có trường <code>ok: false</code>, <code>error_code</code> cố định, câu thông báo tiếng Việt <code>display_message</code> / <code>display_message_plain</code> và <code>request_id</code>.
               </p>
               <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 6px;">
-                <strong>🟢 10 Mã lỗi khách quan được MIỄN TRỪ 100% khỏi khóa tự động (An toàn tuyệt đối khi kho khan số hoặc chờ nhịp gọi):</strong>
+                <strong>🟢 13 Mã lỗi khách quan được MIỄN TRỪ 100% khỏi khóa tự động (An toàn tuyệt đối khi kho khan số hoặc chờ nhịp gọi):</strong>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 5px;">${exemptBadges}</div>
             </div>
