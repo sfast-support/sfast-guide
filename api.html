@@ -1637,7 +1637,7 @@
           {
             step: "BƯỚC 3 · NHẬN OTP & THUÊ LẠI SỐ CŨ",
             title: "Poll OTP Mỗi 4–5 Giây Hoặc Nhận Webhook",
-            desc: "Gọi GET /api/v2/sim/orders/{order_id} mỗi 4–5s/lần cho tới khi order_status là SUCCESS / TIMEOUT (tự động hoàn 100% sau 6 phút nếu không có mã). Các kho có rehire_supported: true cho phép gọi POST /rehire bao nhiêu lần tùy thích trong 30 phút.",
+            desc: "Gọi GET /api/v2/sim/orders/{order_id} mỗi 4–5s/lần hoặc đăng ký webhook_url để nhận đẩy OTP tức thì (tự động hoàn 100% sau 6 phút nếu không có mã; với Voice OTP nên lưu file .ogg cục bộ một lần). Các kho có rehire_supported: true cho phép gọi POST /rehire bao nhiêu lần tùy thích trong 30 phút.",
             targetId: "06",
             btnLabel: "Xem #06 Poll OTP ➔"
           }
@@ -1963,7 +1963,8 @@
         usageRules: [
           "Bắt buộc gửi kèm header Idempotency-Key (UUID dài 8..128 ký tự). Gửi lặp cùng key nhưng khác body sẽ trả lỗi 422 IDEMPOTENCY_PAYLOAD_MISMATCH.",
           "Body JSON chỉ chấp nhận đúng 2 trường: sim_version và webhook_url (không truyền network; truyền thêm trường lạ sẽ bị từ chối 422 VALIDATION_ERROR).",
-          "Nếu kho số trong dải 1..V_max đang tạm tắt hoặc bảo trì sẽ trả 503 PACKAGE_MAINTENANCE (miễn trừ Auto-Ban); nếu tạm hết số trả 503 NO_STOCK (đã hoàn tiền 100%)."
+          "Nếu kho số trong dải 1..V_max đang tạm tắt hoặc bảo trì sẽ trả 503 PACKAGE_MAINTENANCE (miễn trừ Auto-Ban); nếu tạm hết số trả 503 NO_STOCK (đã hoàn tiền 100%).",
+          "Khuyến nghị truyền webhook_url để nhận đẩy OTP tự động ngay khi mã về và tôn trọng header Retry-After khi kho số tạm hết hoặc khi hệ thống bật nhịp nghỉ bảo vệ do nhiều phiên liên tiếp chưa phát sinh mã OTP."
         ],
         params: [
           { loc: "Header", name: "Idempotency-Key", type: "string (8..128 ký tự)", req: "Bắt buộc", desc: "UUID duy nhất cho mỗi lần tạo đơn (VD: idem_550e8400_e29b_41d4_a716). Gửi lại cùng key + cùng body trong 24h sẽ trả lại đúng kết quả cũ mà không trừ tiền 2 lần." },
@@ -2028,6 +2029,7 @@
           { code: "PACKAGE_MAINTENANCE", status: 503, exempt: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Miễn trừ Auto-Ban. Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
           { code: "TEMPORARY_ERROR", status: 503, exempt: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 5 giây rồi gọi lại." },
           { code: "CONCURRENT_LIMIT", status: 429, exempt: true, desc: "Đầy số phiên thuê SIM đang chờ OTP đồng thời của tài khoản.", retry: "Miễn trừ Auto-Ban. Chờ các số hiện tại hoàn tất rồi thử lại." },
+          { code: "RATE_LIMITED", status: 429, exempt: true, desc: "Gửi yêu cầu tạo đơn quá nhanh hoặc tạm nghỉ bảo vệ kho số do nhiều phiên liên tiếp hết giờ mà chưa phát sinh mã OTP (chưa trừ tiền ví).", retry: "Miễn trừ Auto-Ban. Đọc header Retry-After, kiểm tra lại luồng gửi mã trên ứng dụng đích rồi gọi lại." },
           { code: "TOKEN_INFLIGHT_LIMIT", status: 429, exempt: true, desc: "Đang có yêu cầu tìm số khác chạy song song trên cùng Token.", retry: "Miễn trừ Auto-Ban. Chờ yêu cầu tìm số trước trả kết quả rồi gọi tiếp." },
           { code: "SERVER_BUSY", status: 503, exempt: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Miễn trừ Auto-Ban. Chờ 5 giây rồi gọi lại." },
           { code: "SERVICE_WARMING_UP", status: 503, exempt: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Miễn trừ Auto-Ban. Chờ 3–5 giây rồi gọi lại." },
@@ -2192,6 +2194,7 @@
         errors: [
           { code: "REHIRE_IN_PROGRESS", status: 409, exempt: true, desc: "Số điện thoại này đang có một phiên chờ OTP khác đang hoạt động.", retry: "Miễn trừ Auto-Ban. Đợi phiên hiện tại hoàn tất rồi mới thuê lại tiếp." },
           { code: "REHIRE_COOLDOWN", status: 429, exempt: true, desc: "Số vừa mới nhận OTP xong, hệ thống đang giải phóng phiên cũ (đã hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 15–30 giây rồi gọi lại." },
+          { code: "RATE_LIMITED", status: 429, exempt: true, desc: "Gửi yêu cầu thuê lại quá nhanh vượt nhịp bảo vệ (chưa trừ tiền ví).", retry: "Miễn trừ Auto-Ban. Đọc header Retry-After rồi gọi lại." },
           { code: "REHIRE_EXPIRED", status: 410, exempt: true, desc: "Đã quá cửa sổ 30 phút (1800 giây) hoặc số không còn khả dụng để thuê lại.", retry: "Miễn trừ Auto-Ban. Tạo đơn thuê số mới qua POST /orders." },
           { code: "TEMPORARY_ERROR", status: 503, exempt: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 5 giây rồi gọi lại." },
           { code: "PACKAGE_MAINTENANCE", status: 503, exempt: true, desc: "Kho số của gói hiện đang tạm bảo trì.", retry: "Miễn trừ Auto-Ban. Chờ kho mở lại hoặc thuê số ở gói khác." },
@@ -2217,7 +2220,8 @@
         summary: "Khi đơn SIM nhận mã OTP qua cuộc gọi (has_audio=true), gọi endpoint này để tải trực tiếp luồng byte âm thanh đã làm sạch metadata (audio/ogg).",
         usageRules: [
           "Chỉ gọi khi GET /api/v2/sim/orders/{order_id} trả về has_audio: true.",
-          "Phản hồi là binary stream (Content-Type: audio/ogg, Cache-Control: no-store), cần đọc dạng bytes (resp.content / arrayBuffer)."
+          "Phản hồi là binary stream (Content-Type: audio/ogg, Cache-Control: no-store), cần đọc dạng bytes (resp.content / arrayBuffer).",
+          "Khuyến nghị tải và lưu file .ogg cục bộ một lần cho mỗi order_id thay vì gọi tải lặp lại nhiều lần trên cùng một đơn."
         ],
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn có has_audio=true (VD: SIM-2311-849201)." }
@@ -2249,6 +2253,7 @@ Cache-Control: no-store
         ],
         errors: [
           { code: "AUDIO_NOT_AVAILABLE", status: 404, exempt: false, desc: "Đơn chỉ có SMS văn bản hoặc chưa có cuộc gọi.", retry: "Kiểm tra trường has_audio=true trong GET /orders/{order_id} trước khi tải." },
+          { code: "SERVER_BUSY", status: 503, exempt: true, desc: "Luồng xử lý âm thanh đang bận phục vụ tối đa yêu cầu đồng thời.", retry: "Miễn trừ Auto-Ban. Chờ theo header Retry-After rồi thử tải lại." },
           { code: "AUDIO_STREAM_FAILED", status: 502, exempt: false, desc: "Không thể tải luồng ghi âm cuộc gọi tại thời điểm này.", retry: "Chờ 2–3 giây rồi thử tải lại." }
         ]
       },
