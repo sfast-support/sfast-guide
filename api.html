@@ -1772,7 +1772,7 @@
           { code: "API_KEY_REVOKED", status: 403, retryable: false, desc: "API Key đã bị thu hồi.", retry: "Vào /api trên Bot để tạo Key mới." },
           { code: "USER_BANNED", status: 403, retryable: false, desc: "Tài khoản Telegram gắn với Key đang bị khóa.", retry: "Liên hệ Admin hỗ trợ." },
           { code: "API_ADMIN_TESTING_ONLY", status: 403, retryable: false, desc: "Cổng Public API đang ở chế độ thử nghiệm nội bộ dành riêng cho Admin.", retry: "Chờ thông báo mở chính thức." },
-          { code: "IP_NOT_IN_ALLOWLIST", status: 403, retryable: false, desc: "Địa chỉ IP gọi API không nằm trong IP Allowlist của Key.", retry: "Cập nhật IP Allowlist hoặc gọi đúng IP đã đăng ký." },
+          { code: "IP_NOT_IN_ALLOWLIST", status: 403, retryable: false, desc: "Địa chỉ IP gọi API không nằm trong IP Allowlist của Key.", retry: "Vào /api ➔ Quản lý Key ➔ 🛡️ IP Whitelist để cập nhật IP/CIDR hoặc gọi đúng IP đã đăng ký." },
           { code: "MISSING_HMAC_HEADERS", status: 401, retryable: false, desc: "Chế độ HMAC thiếu X-Timestamp, X-Nonce hoặc X-Signature.", retry: "Truyền đủ 4 headers xác thực HMAC." },
           { code: "INVALID_TIMESTAMP", status: 401, retryable: false, desc: "Header X-Timestamp không phải số nguyên Unix giây.", retry: "Truyền Unix timestamp tính bằng giây." },
           { code: "TIMESTAMP_EXPIRED", status: 401, retryable: false, desc: "X-Timestamp lệch quá ±300 giây (5 phút) so với giờ máy chủ.", retry: "Đồng bộ lại giờ hệ thống NTP." },
@@ -3023,7 +3023,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                   </tr>
                   <tr>
                     <td><strong>Khởi tạo API Key</strong></td>
-                    <td>Gõ lệnh <code>/api</code> trong chat riêng với Bot Telegram (tối đa 3 Key đang hoạt động / tài khoản) ➔ Bấm <strong>➕ Tạo Key Mới</strong> để nhận cặp <strong>API Key</strong> (<code>sf_live_&lt;8_hex&gt;_&lt;32_hex&gt;</code>) và <strong>HMAC Secret</strong> (chuỗi <code>48</code> ký tự hex nguyên bản tại mục <code>🛡️ HMAC Secret</code>, copy nguyên văn không thêm tiền tố).</td>
+                    <td>Gõ lệnh <code>/api</code> trong chat riêng với Bot Telegram (tối đa 3 Key đang hoạt động / tài khoản) ➔ Bấm <strong>➕ Tạo Key Mới</strong> để nhận cặp <strong>API Key</strong> (<code>sf_live_&lt;8_hex&gt;_&lt;32_hex&gt;</code>) và <strong>HMAC Secret</strong> (chuỗi <code>48</code> ký tự hex nguyên bản, kèm nút <strong>📋 Sao chép</strong> 1 chạm). Bấm vào từng Key để <strong>✏️ Đặt tên gợi nhớ</strong> hoặc khóa cứng IP máy chủ tại <strong>🛡️ IP Whitelist</strong>.</td>
                   </tr>
                   <tr>
                     <td><strong>Thanh toán &amp; Hoàn tiền</strong></td>
