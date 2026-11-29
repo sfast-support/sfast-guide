@@ -765,13 +765,13 @@
       border-color: var(--badge-warn-border);
     }
 
-    .tag-exempt {
+    .tag-ok {
       background: var(--method-get-bg);
       color: var(--method-get-text);
       border-color: var(--method-get-border);
     }
 
-    .tag-ban {
+    .tag-stop {
       background: var(--badge-danger-bg);
       color: var(--badge-danger-text);
       border-color: var(--badge-danger-border);
@@ -1607,7 +1607,7 @@
         routePrefix: "/health · /api/v2/sim/account",
         botCommand: "/api",
         status: "LIVE",
-        summary: "Kiểm tra trạng thái cổng Public API và tra cứu số dư TK Chính / TK Khuyến Mãi thời gian thực.",
+        summary: "Kiểm tra trạng thái cổng Public API và tra cứu số dư Tài khoản Chính (TK Chính) thời gian thực.",
         gettingStartedFlow: [],
         capabilityMatrix: null
       },
@@ -1646,31 +1646,13 @@
           title: "📊 Ma Trận Kho Số Động V1..V_max, Thuê Lại & Cơ Chế Hoàn Tiền (/api/v2/sim/*)",
           columns: ["Nhóm Tính Năng", "Tham Số / Giá Trị Truyền API", "Lọc Số ZIN Shopee", "Thuê Lại Số Cũ (30 Phút)", "Quy Tắc Trừ & Hoàn Tiền Ví"],
           rows: [
-            ["Kho SIM Chuẩn ZIN", "sim_version: 1..V_max (check_zin: true)", "✅ Tự động lọc số chưa đăng ký Shopee", "✅ Thuê lại không giới hạn khi rehire_supported: true", "Hết số / Lỗi tạm / Hết 6p ➔ Hoàn 100% đúng ví gốc"],
-            ["Kho Lấy Lại Được", "sim_version có reclaim: true", "🔄 Cho phép thuê số tạo lại tài khoản", "✅ Theo cờ rehire_supported của gói", "Hết số / Lỗi tạm / Hết 6p ➔ Hoàn 100% đúng ví gốc"],
-            ["Trần Kho Số Động", "max_package_version (hiện tại V1..V46+)", "⚙️ Nhà mạng cấu hình sẵn theo gói", "🔧 Gói bảo trì trả 503 PACKAGE_MAINTENANCE", "Miễn trừ 100% Auto-Ban & giải phóng Idempotency"],
+            ["Kho SIM Chuẩn ZIN", "sim_version: 1..V_max (check_zin: true)", "✅ Tự động lọc số chưa đăng ký Shopee", "✅ Thuê lại không giới hạn khi rehire_supported: true", "Chỉ trừ TK Chính · Hết số / Lỗi tạm / Hết 6p ➔ Hoàn 100%"],
+            ["Kho Lấy Lại Được", "sim_version có reclaim: true", "🔄 Cho phép thuê số tạo lại tài khoản", "✅ Theo cờ rehire_supported của gói", "Chỉ trừ TK Chính · Hết số / Lỗi tạm / Hết 6p ➔ Hoàn 100%"],
+            ["Trần Kho Số Động", "max_package_version (hiện tại V1..V46+)", "⚙️ Nhà mạng cấu hình sẵn theo gói", "🔧 Gói bảo trì trả 503 PACKAGE_MAINTENANCE", "Giải phóng Idempotency-Key & cho phép đổi sang kho khác"],
             ["Voice OTP & AI Hint", "GET /api/v2/sim/orders/{order_id}/audio", "🔊 Stream file .ogg + gợi ý ai_candidates[]", "✅ Lưu trữ suốt vòng đời đơn", "Miễn phí tải file âm thanh .ogg của đơn"]
           ]
         }
       }
-    ];
-
-    // 14 EXEMPT ERROR CODES (KHÔNG TÍNH NGƯỠNG KHÓA TỰ ĐỘNG)
-    const AUTOBAN_EXEMPT_CODES = [
-      "NO_STOCK",
-      "MAINTENANCE",
-      "PACKAGE_MAINTENANCE",
-      "SYSTEM_DRAINING",
-      "RATE_LIMITED",
-      "IP_RATE_LIMITED",
-      "CONCURRENT_LIMIT",
-      "TOKEN_INFLIGHT_LIMIT",
-      "SERVER_BUSY",
-      "SERVICE_WARMING_UP",
-      "REHIRE_COOLDOWN",
-      "REHIRE_IN_PROGRESS",
-      "REHIRE_EXPIRED",
-      "TEMPORARY_ERROR"
     ];
 
     // 10 HTTP ENDPOINTS + 1 OUTBOUND WEBHOOK REFERENCE (100% DATA-DRIVEN SCHEMA)
@@ -1729,7 +1711,7 @@
           { name: "modules.sim_v2", type: "boolean", desc: "Trạng thái mở/tắt của module Thuê SIM Shopee (/api/v2/sim/*)." }
         ],
         errors: [
-          { code: "IP_RATE_LIMITED", status: 429, exempt: true, desc: "Gửi quá nhiều request ping liên thanh từ cùng 1 IP.", retry: "Miễn trừ Auto-Ban. Đọc header Retry-After và giảm tần suất ping." }
+          { code: "IP_RATE_LIMITED", status: 429, retryable: true, desc: "Gửi quá nhiều request ping liên thanh từ cùng 1 IP.", retry: "Đọc header Retry-After và giảm tần suất ping." }
         ]
       },
       {
@@ -1742,29 +1724,29 @@
         method: "GET",
         path: "/api/v2/sim/account/balance",
         samplePath: "/api/v2/sim/account/balance",
-        name: "Tra Cứu Số Dư Ví Tài Khoản",
+        name: "Tra Cứu Số Dư Tài Khoản Chính (TK Chính)",
         scope: "account:read",
         authRequired: true,
         idempotency: false,
         rateCost: "Miễn phí · 1 req/lần",
-        summary: "Lấy thông tin số dư TK Chính (balance), TK Khuyến Mãi (bonus_balance) và cờ cho phép dùng ví KM cho dịch vụ thuê SIM (rent_phone_bonus_allowed).",
+        summary: "Lấy thông tin số dư Tài khoản Chính (balance, balance_formatted) khả dụng để thanh toán dịch vụ Thuê SIM Shopee (/sim).",
         usageRules: [
           "Yêu cầu xác thực bằng Bearer Token (Authorization: Bearer sf_live_...) hoặc 4 headers HMAC-SHA256.",
-          "Dùng chung số dư thời gian thực với lệnh /tk trên Bot Telegram."
+          "Dịch vụ Thuê SIM (/sim) chỉ áp dụng thanh toán bằng Tài khoản Chính (TK Chính), đồng bộ thời gian thực với lệnh /tk trên Bot Telegram."
         ],
         params: [
           { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc (Bearer)", desc: "Bearer sf_live_<8_hex>_<32_hex> (Hoặc gửi X-API-Key + X-Timestamp + X-Nonce + X-Signature ở chế độ HMAC)." }
         ],
-        billingNote: "Không tốn phí. Phản ánh số dư thời gian thực đồng bộ 100% với lệnh /tk trên Bot Telegram.",
+        billingNote: "Không tốn phí. Phản ánh số dư TK Chính thời gian thực đồng bộ 100% với lệnh /tk trên Bot Telegram.",
         requestBodySample: null,
         responseType: "json",
         responseSample: `{
   "ok": true,
   "tg_id": 5652362359,
   "username": "sep_sfast",
+  "currency": "VND",
   "balance": 250000,
-  "bonus_balance": 35000,
-  "rent_phone_bonus_allowed": false
+  "balance_formatted": "250,000 VNĐ"
 }`,
         errorSample: `{
   "ok": false,
@@ -1780,26 +1762,24 @@
 }`,
         fields: [
           { name: "tg_id / username", type: "integer / string", desc: "ID Telegram và username tài khoản sở hữu API Key." },
-          { name: "balance / bonus_balance", type: "integer", desc: "Số dư Tài khoản Chính và Tài khoản Khuyến Mãi (VNĐ)." },
-          { name: "rent_phone_bonus_allowed", type: "boolean", desc: "true = Dịch vụ /sim đang cho phép trừ TK Khuyến Mãi; false = Chỉ trừ TK Chính." }
+          { name: "currency", type: "string", desc: "Đơn vị tiền tệ ('VND')." },
+          { name: "balance / balance_formatted", type: "integer / string", desc: "Số dư Tài khoản Chính (VNĐ) và chuỗi hiển thị đã định dạng dùng cho dịch vụ /sim." }
         ],
         errors: [
-          { code: "MISSING_API_KEY", status: 401, exempt: false, desc: "Chưa truyền header Authorization hoặc X-API-Key.", retry: "Bổ sung API Key trước khi gọi lại." },
-          { code: "INVALID_API_KEY_FORMAT", status: 401, exempt: false, desc: "Định dạng API Key không đúng chuẩn sf_live_<8_hex>_<32_hex>.", retry: "Gõ /api trên Bot để lấy Key chuẩn." },
-          { code: "INVALID_API_KEY", status: 401, exempt: false, desc: "Sai API Key hoặc Key đã được xoay sang mã mới.", retry: "Dừng ngay! Kiểm tra lại Key trong /api." },
-          { code: "API_KEY_REVOKED", status: 403, exempt: false, desc: "API Key đã bị thu hồi.", retry: "Vào /api trên Bot để tạo Key mới." },
-          { code: "API_KEY_SUSPENDED", status: 403, exempt: false, desc: "API Key đang bị tạm khóa do gửi lặp lỗi liên tiếp.", retry: "Chờ hết thời gian tạm khóa hoặc liên hệ Admin mở khóa." },
-          { code: "USER_BANNED", status: 403, exempt: false, desc: "Tài khoản Telegram gắn với Key đang bị khóa.", retry: "Liên hệ Admin hỗ trợ." },
-          { code: "API_ADMIN_TESTING_ONLY", status: 403, exempt: false, desc: "Cổng Public API đang ở chế độ thử nghiệm nội bộ dành riêng cho Admin.", retry: "Chờ thông báo mở chính thức." },
-          { code: "IP_NOT_IN_ALLOWLIST", status: 403, exempt: false, desc: "Địa chỉ IP gọi API không nằm trong IP Allowlist của Key.", retry: "Cập nhật IP Allowlist hoặc gọi đúng IP đã đăng ký." },
-          { code: "IP_TEMPORARILY_BLOCKED", status: 429, exempt: false, desc: "Địa chỉ IP tạm thời bị khóa do gửi sai xác thực liên tiếp.", retry: "Dừng gửi sai Key và chờ hết thời gian Retry-After." },
-          { code: "MISSING_HMAC_HEADERS", status: 401, exempt: false, desc: "Chế độ HMAC thiếu X-Timestamp, X-Nonce hoặc X-Signature.", retry: "Truyền đủ 4 headers xác thực HMAC." },
-          { code: "INVALID_TIMESTAMP", status: 401, exempt: false, desc: "Header X-Timestamp không phải số nguyên Unix giây.", retry: "Truyền Unix timestamp tính bằng giây." },
-          { code: "TIMESTAMP_EXPIRED", status: 401, exempt: false, desc: "X-Timestamp lệch quá ±300 giây (5 phút) so với giờ máy chủ.", retry: "Đồng bộ lại giờ hệ thống NTP." },
-          { code: "NONCE_REPLAYED", status: 401, exempt: false, desc: "Mã X-Nonce bị trùng lặp trong vòng 5 phút.", retry: "Sinh chuỗi X-Nonce mới duy nhất cho mỗi request." },
-          { code: "INVALID_HMAC_SIGNATURE", status: 401, exempt: false, desc: "Chữ ký X-Signature không khớp với chuỗi Canonical và HMAC Secret (48 ký tự hex).", retry: "Kiểm tra lại chuỗi Canonical 5 dòng (không kèm ?query) và HMAC Secret 48 ký tự hex." },
-          { code: "INSUFFICIENT_SCOPE", status: 403, exempt: false, desc: "Token không có quyền account:read.", retry: "Liên hệ Admin cấp lại scope." },
-          { code: "USER_NOT_FOUND", status: 404, exempt: false, desc: "Không tìm thấy tài khoản khách hàng gắn với API Key.", retry: "Gõ /start trên Bot trước khi dùng API." }
+          { code: "MISSING_API_KEY", status: 401, retryable: false, desc: "Chưa truyền header Authorization hoặc X-API-Key.", retry: "Bổ sung API Key trước khi gọi lại." },
+          { code: "INVALID_API_KEY_FORMAT", status: 401, retryable: false, desc: "Định dạng API Key không đúng chuẩn sf_live_<8_hex>_<32_hex>.", retry: "Gõ /api trên Bot để lấy Key chuẩn." },
+          { code: "INVALID_API_KEY", status: 401, retryable: false, desc: "Sai API Key hoặc Key đã được xoay sang mã mới.", retry: "Dừng lặp! Kiểm tra lại Key mới nhất trong /api." },
+          { code: "API_KEY_REVOKED", status: 403, retryable: false, desc: "API Key đã bị thu hồi.", retry: "Vào /api trên Bot để tạo Key mới." },
+          { code: "USER_BANNED", status: 403, retryable: false, desc: "Tài khoản Telegram gắn với Key đang bị khóa.", retry: "Liên hệ Admin hỗ trợ." },
+          { code: "API_ADMIN_TESTING_ONLY", status: 403, retryable: false, desc: "Cổng Public API đang ở chế độ thử nghiệm nội bộ dành riêng cho Admin.", retry: "Chờ thông báo mở chính thức." },
+          { code: "IP_NOT_IN_ALLOWLIST", status: 403, retryable: false, desc: "Địa chỉ IP gọi API không nằm trong IP Allowlist của Key.", retry: "Cập nhật IP Allowlist hoặc gọi đúng IP đã đăng ký." },
+          { code: "MISSING_HMAC_HEADERS", status: 401, retryable: false, desc: "Chế độ HMAC thiếu X-Timestamp, X-Nonce hoặc X-Signature.", retry: "Truyền đủ 4 headers xác thực HMAC." },
+          { code: "INVALID_TIMESTAMP", status: 401, retryable: false, desc: "Header X-Timestamp không phải số nguyên Unix giây.", retry: "Truyền Unix timestamp tính bằng giây." },
+          { code: "TIMESTAMP_EXPIRED", status: 401, retryable: false, desc: "X-Timestamp lệch quá ±300 giây (5 phút) so với giờ máy chủ.", retry: "Đồng bộ lại giờ hệ thống NTP." },
+          { code: "NONCE_REPLAYED", status: 401, retryable: false, desc: "Mã X-Nonce bị trùng lặp trong vòng 5 phút.", retry: "Sinh chuỗi X-Nonce mới duy nhất cho mỗi request." },
+          { code: "INVALID_HMAC_SIGNATURE", status: 401, retryable: false, desc: "Chữ ký X-Signature không khớp với chuỗi Canonical và HMAC Secret (48 ký tự hex).", retry: "Kiểm tra lại chuỗi Canonical 5 dòng (không kèm ?query) và HMAC Secret 48 ký tự hex." },
+          { code: "INSUFFICIENT_SCOPE", status: 403, retryable: false, desc: "Token không có quyền account:read.", retry: "Liên hệ Admin cấp lại scope." },
+          { code: "USER_NOT_FOUND", status: 404, retryable: false, desc: "Không tìm thấy tài khoản khách hàng gắn với API Key.", retry: "Gõ /start trên Bot trước khi dùng API." }
         ]
       },
       {
@@ -1832,7 +1812,7 @@
   "ok": true,
   "max_package_version": 46,
   "wallet_policy": {
-    "bonus_restricted": true,
+    "wallet_used": "TK Chính",
     "policy_text": "Chỉ áp dụng thanh toán bằng TK Chính"
   },
   "notices": {
@@ -1875,11 +1855,11 @@
           { name: "packages[].check_zin / mode_label", type: "boolean / string", desc: "true ('CHECK ZIN') = Hệ thống tự lọc số ZIN chưa đăng ký Shopee trước khi giao số." },
           { name: "packages[].reclaim", type: "boolean", desc: "true = Gói Lấy Lại Được (hỗ trợ thuê cả số đã từng đăng ký Shopee; nếu gặp số đã đăng ký thì nhấn chọn lấy lại số trên Shopee)." },
           { name: "packages[].quality_rate_today / quality_badge", type: "float | null / string | null", desc: "Tỷ lệ % nhận OTP thành công trong 24h và nhãn chất lượng (chỉ hiển thị khi gói đã phát sinh >= 3 số và tỷ lệ >= 50%, khớp 100% menu /sim trên Bot)." },
-          { name: "wallet_policy", type: "object", desc: "Chính sách ví thanh toán (bonus_restricted, policy_text)." }
+          { name: "wallet_policy", type: "object", desc: "Chính sách ví thanh toán cố định của dịch vụ /sim (wallet_used: 'TK Chính', policy_text)." }
         ],
         errors: [
-          { code: "MAINTENANCE", status: 503, exempt: true, desc: "Dịch vụ /sim hoặc hệ thống đang tạm bảo trì.", retry: "Miễn trừ Auto-Ban. Tạm dừng gọi 30–60 giây rồi kiểm tra lại." },
-          { code: "SYSTEM_DRAINING", status: 503, exempt: true, desc: "Hệ thống đang tạm ngưng nhận đơn mới 1–2 phút để khởi động lại.", retry: "Miễn trừ Auto-Ban. Chờ theo header Retry-After (60s) rồi gọi lại." }
+          { code: "MAINTENANCE", status: 503, retryable: true, desc: "Dịch vụ /sim hoặc hệ thống đang tạm bảo trì.", retry: "Tạm dừng gọi 30–60 giây rồi kiểm tra lại." },
+          { code: "SYSTEM_DRAINING", status: 503, retryable: true, desc: "Hệ thống đang tạm ngưng nhận đơn mới 1–2 phút để khởi động lại.", retry: "Chờ theo header Retry-After (60s) rồi gọi lại." }
         ]
       },
       {
@@ -1941,7 +1921,7 @@
           { name: "top_packages[].package_name", type: "string", desc: "Tên hiển thị của gói SIM." }
         ],
         errors: [
-          { code: "RATE_LIMITED", status: 429, exempt: true, desc: "Gửi yêu cầu quá nhanh so với nhịp cho phép.", retry: "Miễn trừ Auto-Ban. Đọc header Retry-After và chờ đúng số giây." }
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu quá nhanh so với nhịp cho phép.", retry: "Đọc header Retry-After và chờ đúng số giây." }
         ]
       },
       {
@@ -1963,7 +1943,7 @@
         usageRules: [
           "Bắt buộc gửi kèm header Idempotency-Key (UUID dài 8..128 ký tự). Gửi lặp cùng key nhưng khác body sẽ trả lỗi 422 IDEMPOTENCY_PAYLOAD_MISMATCH.",
           "Body JSON chỉ chấp nhận đúng 2 trường: sim_version và webhook_url (không truyền network; truyền thêm trường lạ sẽ bị từ chối 422 VALIDATION_ERROR).",
-          "Nếu kho số trong dải 1..V_max đang tạm tắt hoặc bảo trì sẽ trả 503 PACKAGE_MAINTENANCE (miễn trừ Auto-Ban); nếu tạm hết số trả 503 NO_STOCK (đã hoàn tiền 100%).",
+          "Nếu kho số trong dải 1..V_max đang tạm tắt hoặc bảo trì sẽ trả 503 PACKAGE_MAINTENANCE; nếu tạm hết số trả 503 NO_STOCK (đã hoàn tiền 100% về TK Chính).",
           "Khuyến nghị truyền webhook_url để nhận đẩy OTP tự động ngay khi mã về và tôn trọng header Retry-After khi kho số tạm hết hoặc khi hệ thống bật nhịp nghỉ bảo vệ do nhiều phiên liên tiếp chưa phát sinh mã OTP."
         ],
         params: [
@@ -1971,7 +1951,7 @@
           { loc: "Body JSON", name: "sim_version", type: "integer (1..V_max)", req: "Bắt buộc", desc: "Phiên bản kho số muốn thuê (lấy từ GET /api/v2/sim/packages, hiện tại V1..V46+)." },
           { loc: "Body JSON", name: "webhook_url", type: "string (HTTPS/HTTP)", req: "Tùy chọn", desc: "URL công khai trên server của Sếp để nhận POST đẩy OTP tự động (không được trỏ localhost hoặc IP nội bộ)." }
         ],
-        billingNote: "Tạm giữ tiền theo giá gói khi cấp số thành công. Nếu kho hết số (NO_STOCK), lỗi tạm thời (TEMPORARY_ERROR) hoặc không lấy được số ZIN ➔ Hoàn trả 100% ngay trong tích tắc. Nếu sau 6 phút không có OTP ➔ Tự động hoàn 100% đúng ví gốc.",
+        billingNote: "Chỉ áp dụng thanh toán bằng TK Chính (tạm giữ theo giá gói khi cấp số thành công). Nếu kho hết số (NO_STOCK), lỗi tạm thời (TEMPORARY_ERROR) hoặc không lấy được số ZIN ➔ Hoàn trả 100% về TK Chính ngay trong tích tắc. Nếu sau 6 phút không có OTP ➔ Tự động hoàn 100% về TK Chính.",
         requestBodySample: { "sim_version": 1 },
         responseType: "json",
         responseSample: `{
@@ -2015,34 +1995,33 @@
   "order_id": "SIM-2311-849200",
   "sim_version": 1,
   "refunded": true,
-  "balance": 250000,
-  "bonus_balance": 35000
+  "balance": 250000
 }`,
         fields: [
           { name: "order_id", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) dùng để poll OTP, thuê lại số cũ hoặc tải file ghi âm." },
           { name: "phone", type: "string", desc: "Số điện thoại đã qua kiểm tra ZIN (nếu gói Check Zin) sẵn sàng nhập vào Shopee." },
-          { name: "wallet_used / charge_message", type: "string", desc: "Tên ví đã trừ tiền (1 trong 5 giá trị: 'TK Chính', 'TK Khuyến Mãi 🎁', 'Gói Combo 👑', 'Lượt Miễn Phí 🎟️', 'Đa Ví (Combo/KM/Chính)') và thông báo trừ tiền đồng bộ Bot." },
+          { name: "wallet_used / charge_message", type: "string", desc: "Ví thanh toán của đơn ('TK Chính') và thông báo trừ tiền đồng bộ Bot Telegram." },
           { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." }
         ],
         errors: [
-          { code: "NO_STOCK", status: 503, exempt: true, desc: "Kho số của gói đang tạm hết số (đã tự động hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 10 giây hoặc đổi sang sim_version khác trong /otp-status." },
-          { code: "PACKAGE_MAINTENANCE", status: 503, exempt: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Miễn trừ Auto-Ban. Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
-          { code: "TEMPORARY_ERROR", status: 503, exempt: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 5 giây rồi gọi lại." },
-          { code: "CONCURRENT_LIMIT", status: 429, exempt: true, desc: "Đầy số phiên thuê SIM đang chờ OTP đồng thời của tài khoản.", retry: "Miễn trừ Auto-Ban. Chờ các số hiện tại hoàn tất rồi thử lại." },
-          { code: "RATE_LIMITED", status: 429, exempt: true, desc: "Gửi yêu cầu tạo đơn quá nhanh hoặc tạm nghỉ bảo vệ kho số do nhiều phiên liên tiếp hết giờ mà chưa phát sinh mã OTP (chưa trừ tiền ví).", retry: "Miễn trừ Auto-Ban. Đọc header Retry-After, kiểm tra lại luồng gửi mã trên ứng dụng đích rồi gọi lại." },
-          { code: "TOKEN_INFLIGHT_LIMIT", status: 429, exempt: true, desc: "Đang có yêu cầu tìm số khác chạy song song trên cùng Token.", retry: "Miễn trừ Auto-Ban. Chờ yêu cầu tìm số trước trả kết quả rồi gọi tiếp." },
-          { code: "SERVER_BUSY", status: 503, exempt: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Miễn trừ Auto-Ban. Chờ 5 giây rồi gọi lại." },
-          { code: "SERVICE_WARMING_UP", status: 503, exempt: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Miễn trừ Auto-Ban. Chờ 3–5 giây rồi gọi lại." },
-          { code: "INSUFFICIENT_BALANCE", status: 402, exempt: false, desc: "Số dư ví không đủ thanh toán giá gói SIM.", retry: "Dừng gọi ngay và nạp thêm tiền trước khi tiếp tục." },
-          { code: "MISSING_IDEMPOTENCY_KEY", status: 400, exempt: false, desc: "Thiếu header Idempotency-Key.", retry: "Bổ sung UUID vào header Idempotency-Key trước khi gọi lại." },
-          { code: "INVALID_IDEMPOTENCY_KEY", status: 400, exempt: false, desc: "Độ dài Idempotency-Key nằm ngoài khoảng 8..128 ký tự.", retry: "Truyền UUID hợp lệ từ 8 đến 128 ký tự." },
-          { code: "IDEMPOTENCY_IN_FLIGHT", status: 409, exempt: false, desc: "Request với cùng Idempotency-Key đang được xử lý.", retry: "Chờ request đầu tiên hoàn tất, không bắn chồng cùng key." },
-          { code: "IDEMPOTENCY_PAYLOAD_MISMATCH", status: 422, exempt: false, desc: "Dùng lại Idempotency-Key cũ nhưng gửi body JSON khác.", retry: "Tạo UUID Idempotency-Key mới cho mỗi đơn mới." },
-          { code: "INVALID_VERSION", status: 404, exempt: false, desc: "Mã sim_version nằm ngoài trần kho số V1..V_max của hệ thống.", retry: "Gọi GET /api/v2/sim/packages để lấy danh sách sim_version hợp lệ." },
-          { code: "PAYLOAD_TOO_LARGE", status: 413, exempt: false, desc: "Kích thước body JSON vượt quá giới hạn 64KB.", retry: "Chỉ gửi đúng 2 trường JSON gọn nhẹ theo schema." },
-          { code: "UNSUPPORTED_MEDIA_TYPE", status: 415, exempt: false, desc: "Thiếu hoặc sai header Content-Type: application/json.", retry: "Đặt đúng header Content-Type: application/json." },
-          { code: "CLIENT_DISCONNECTED", status: 400, exempt: false, desc: "Kết nối mạng phía client bị ngắt trước khi gửi xong body.", retry: "Kiểm tra kết nối mạng và gửi lại kèm cùng Idempotency-Key." },
-          { code: "INTERNAL_ERROR", status: 500, exempt: false, desc: "Lỗi hệ thống tạm thời.", retry: "Chờ vài giây rồi gửi lại kèm cùng Idempotency-Key." }
+          { code: "NO_STOCK", status: 503, retryable: true, desc: "Kho số của gói đang tạm hết số (đã tự động hoàn tiền 100%).", retry: "Chờ 10 giây hoặc đổi sang sim_version khác trong /otp-status." },
+          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
+          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "CONCURRENT_LIMIT", status: 429, retryable: true, desc: "Đầy số phiên thuê SIM đang chờ OTP đồng thời của tài khoản.", retry: "Chờ các số hiện tại hoàn tất rồi thử lại." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu tạo đơn quá nhanh hoặc tạm nghỉ bảo vệ kho số do nhiều phiên liên tiếp hết giờ mà chưa phát sinh mã OTP (chưa trừ tiền ví).", retry: "Đọc header Retry-After, kiểm tra lại luồng gửi mã trên ứng dụng đích rồi gọi lại." },
+          { code: "TOKEN_INFLIGHT_LIMIT", status: 429, retryable: true, desc: "Đang có yêu cầu tìm số khác chạy song song trên cùng Token.", retry: "Chờ yêu cầu tìm số trước trả kết quả rồi gọi tiếp." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "SERVICE_WARMING_UP", status: 503, retryable: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Chờ 3–5 giây rồi gọi lại." },
+          { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Số dư TK Chính không đủ thanh toán giá gói SIM.", retry: "Dừng gọi ngay và nạp thêm số dư TK Chính trước khi tiếp tục." },
+          { code: "MISSING_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Thiếu header Idempotency-Key.", retry: "Bổ sung UUID vào header Idempotency-Key trước khi gọi lại." },
+          { code: "INVALID_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Độ dài Idempotency-Key nằm ngoài khoảng 8..128 ký tự.", retry: "Truyền UUID hợp lệ từ 8 đến 128 ký tự." },
+          { code: "IDEMPOTENCY_IN_FLIGHT", status: 409, retryable: false, desc: "Request với cùng Idempotency-Key đang được xử lý.", retry: "Chờ request đầu tiên hoàn tất, không bắn chồng cùng key." },
+          { code: "IDEMPOTENCY_PAYLOAD_MISMATCH", status: 422, retryable: false, desc: "Dùng lại Idempotency-Key cũ nhưng gửi body JSON khác.", retry: "Tạo UUID Idempotency-Key mới cho mỗi đơn mới." },
+          { code: "INVALID_VERSION", status: 404, retryable: false, desc: "Mã sim_version nằm ngoài trần kho số V1..V_max của hệ thống.", retry: "Gọi GET /api/v2/sim/packages để lấy danh sách sim_version hợp lệ." },
+          { code: "PAYLOAD_TOO_LARGE", status: 413, retryable: false, desc: "Kích thước body JSON vượt quá giới hạn 64KB.", retry: "Chỉ gửi đúng 2 trường JSON gọn nhẹ theo schema." },
+          { code: "UNSUPPORTED_MEDIA_TYPE", status: 415, retryable: false, desc: "Thiếu hoặc sai header Content-Type: application/json.", retry: "Đặt đúng header Content-Type: application/json." },
+          { code: "CLIENT_DISCONNECTED", status: 400, retryable: false, desc: "Kết nối mạng phía client bị ngắt trước khi gửi xong body.", retry: "Kiểm tra kết nối mạng và gửi lại kèm cùng Idempotency-Key." },
+          { code: "INTERNAL_ERROR", status: 500, retryable: true, desc: "Lỗi hệ thống tạm thời.", retry: "Chờ vài giây rồi gửi lại kèm cùng Idempotency-Key." }
         ]
       },
       {
@@ -2068,7 +2047,7 @@
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn thuê SIM trả về từ POST /orders (VD: SIM-2311-849201)." }
         ],
-        billingNote: "Gọi cách nhau 4–5 giây/lần. Nếu đơn chuyển sang TIMEOUT (quá 6 phút), tiền đã tự động hoàn 100% về ví gốc (refunded: true).",
+        billingNote: "Gọi cách nhau 4–5 giây/lần. Nếu đơn chuyển sang TIMEOUT (quá 6 phút), tiền đã tự động hoàn 100% về TK Chính (refunded: true).",
         requestBodySample: null,
         responseType: "json",
         responseSample: `{
@@ -2117,7 +2096,7 @@
           { name: "ai_candidates / ai_hint_message", type: "array[string] / string | null", desc: "Khi đơn là Voice OTP (has_audio=true) và không có mã text, AI tự động gợi ý tối đa 3 mã 6 số kèm thông báo nhắc nghe lại file ghi âm." }
         ],
         errors: [
-          { code: "ORDER_NOT_FOUND", status: 404, exempt: false, desc: "Mã order_id không tồn tại hoặc thuộc về tài khoản khác.", retry: "Kiểm tra lại đúng order_id trả về từ POST /orders." }
+          { code: "ORDER_NOT_FOUND", status: 404, retryable: false, desc: "Mã order_id không tồn tại hoặc thuộc về tài khoản khác.", retry: "Kiểm tra lại đúng order_id trả về từ POST /orders." }
         ]
       },
       {
@@ -2145,7 +2124,7 @@
           { loc: "Header", name: "Idempotency-Key", type: "string (8..128 ký tự)", req: "Bắt buộc", desc: "UUID duy nhất mới cho lượt thuê lại này." },
           { loc: "Body JSON", name: "webhook_url", type: "string", req: "Tùy chọn", desc: "URL nhận Webhook đẩy OTP cho đơn thuê lại (nếu để trống sẽ kế thừa từ đơn gốc)." }
         ],
-        billingNote: "Trừ phí theo giá gói tại thời điểm thuê lại. Nếu số cũ đang bận hoặc không thể kích hoạt lại ➔ Tự động hoàn trả 100% tiền ngay lập tức.",
+        billingNote: "Chỉ thanh toán bằng TK Chính theo giá gói tại thời điểm thuê lại. Nếu số cũ đang bận hoặc không thể kích hoạt lại ➔ Tự động hoàn trả 100% về TK Chính ngay lập tức.",
         requestBodySample: {},
         responseType: "json",
         responseSample: `{
@@ -2189,17 +2168,17 @@
 }`,
         fields: [
           { name: "order_id", type: "string", desc: "Mã đơn MỚI sinh ra cho lượt thuê lại (dùng mã mới này để poll GET /orders/{order_id})." },
-          { name: "phone / wallet_used", type: "string", desc: "Số điện thoại cũ được kích hoạt lại và loại ví đã thanh toán." }
+          { name: "phone / wallet_used", type: "string", desc: "Số điện thoại cũ được kích hoạt lại và ví đã thanh toán ('TK Chính')." }
         ],
         errors: [
-          { code: "REHIRE_IN_PROGRESS", status: 409, exempt: true, desc: "Số điện thoại này đang có một phiên chờ OTP khác đang hoạt động.", retry: "Miễn trừ Auto-Ban. Đợi phiên hiện tại hoàn tất rồi mới thuê lại tiếp." },
-          { code: "REHIRE_COOLDOWN", status: 429, exempt: true, desc: "Số vừa mới nhận OTP xong, hệ thống đang giải phóng phiên cũ (đã hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 15–30 giây rồi gọi lại." },
-          { code: "RATE_LIMITED", status: 429, exempt: true, desc: "Gửi yêu cầu thuê lại quá nhanh vượt nhịp bảo vệ (chưa trừ tiền ví).", retry: "Miễn trừ Auto-Ban. Đọc header Retry-After rồi gọi lại." },
-          { code: "REHIRE_EXPIRED", status: 410, exempt: true, desc: "Đã quá cửa sổ 30 phút (1800 giây) hoặc số không còn khả dụng để thuê lại.", retry: "Miễn trừ Auto-Ban. Tạo đơn thuê số mới qua POST /orders." },
-          { code: "TEMPORARY_ERROR", status: 503, exempt: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Miễn trừ Auto-Ban. Chờ 5 giây rồi gọi lại." },
-          { code: "PACKAGE_MAINTENANCE", status: 503, exempt: true, desc: "Kho số của gói hiện đang tạm bảo trì.", retry: "Miễn trừ Auto-Ban. Chờ kho mở lại hoặc thuê số ở gói khác." },
-          { code: "REHIRE_NOT_SUPPORTED", status: 400, exempt: false, desc: "Gói SIM của đơn gốc không hỗ trợ thuê lại số cũ (rehire_supported=false).", retry: "Chọn gói có rehire_supported=true nếu cần nhận nhiều OTP." },
-          { code: "ORDER_NOT_COMPLETED", status: 409, exempt: false, desc: "Đơn gốc chưa ở trạng thái SUCCESS.", retry: "Chỉ gọi /rehire sau khi đơn gốc đã nhận OTP thành công." }
+          { code: "REHIRE_IN_PROGRESS", status: 409, retryable: true, desc: "Số điện thoại này đang có một phiên chờ OTP khác đang hoạt động.", retry: "Đợi phiên hiện tại hoàn tất rồi mới thuê lại tiếp." },
+          { code: "REHIRE_COOLDOWN", status: 429, retryable: true, desc: "Số vừa mới nhận OTP xong, hệ thống đang giải phóng phiên cũ (đã hoàn tiền 100%).", retry: "Chờ 15–30 giây rồi gọi lại." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu thuê lại quá nhanh vượt nhịp bảo vệ (chưa trừ tiền ví).", retry: "Đọc header Retry-After rồi gọi lại." },
+          { code: "REHIRE_EXPIRED", status: 410, retryable: false, desc: "Đã quá cửa sổ 30 phút (1800 giây) hoặc số không còn khả dụng để thuê lại.", retry: "Dừng gọi thuê lại trên số này và tạo đơn thuê số mới qua POST /orders." },
+          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số của gói hiện đang tạm bảo trì.", retry: "Chờ kho mở lại hoặc thuê số ở gói khác." },
+          { code: "REHIRE_NOT_SUPPORTED", status: 400, retryable: false, desc: "Gói SIM của đơn gốc không hỗ trợ thuê lại số cũ (rehire_supported=false).", retry: "Chọn gói có rehire_supported=true nếu cần nhận nhiều OTP." },
+          { code: "ORDER_NOT_COMPLETED", status: 409, retryable: false, desc: "Đơn gốc chưa ở trạng thái SUCCESS.", retry: "Chỉ gọi /rehire sau khi đơn gốc đã nhận OTP thành công." }
         ]
       },
       {
@@ -2252,9 +2231,9 @@ Cache-Control: no-store
           { name: "Body (Binary)", type: "bytes (audio/ogg)", desc: "Nội dung file âm thanh .ogg có thể phát trực tiếp hoặc đưa vào bộ nhận diện giọng nói." }
         ],
         errors: [
-          { code: "AUDIO_NOT_AVAILABLE", status: 404, exempt: false, desc: "Đơn chỉ có SMS văn bản hoặc chưa có cuộc gọi.", retry: "Kiểm tra trường has_audio=true trong GET /orders/{order_id} trước khi tải." },
-          { code: "SERVER_BUSY", status: 503, exempt: true, desc: "Luồng xử lý âm thanh đang bận phục vụ tối đa yêu cầu đồng thời.", retry: "Miễn trừ Auto-Ban. Chờ theo header Retry-After rồi thử tải lại." },
-          { code: "AUDIO_STREAM_FAILED", status: 502, exempt: false, desc: "Không thể tải luồng ghi âm cuộc gọi tại thời điểm này.", retry: "Chờ 2–3 giây rồi thử tải lại." }
+          { code: "AUDIO_NOT_AVAILABLE", status: 404, retryable: false, desc: "Đơn chỉ có SMS văn bản hoặc chưa có cuộc gọi.", retry: "Kiểm tra trường has_audio=true trong GET /orders/{order_id} trước khi tải." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng xử lý âm thanh đang bận phục vụ tối đa yêu cầu đồng thời.", retry: "Chờ theo header Retry-After rồi thử tải lại." },
+          { code: "AUDIO_STREAM_FAILED", status: 502, retryable: true, desc: "Không thể tải luồng ghi âm cuộc gọi tại thời điểm này.", retry: "Chờ 2–3 giây rồi thử tải lại." }
         ]
       },
       {
@@ -2322,8 +2301,8 @@ Cache-Control: no-store
           { name: "orders[]", type: "array[object]", desc: "Danh sách tóm tắt các đơn thuê SIM (order_id, order_status, sim_version, phone, price, otp_code, is_reclaim, has_audio, created_at, resolved_at)." }
         ],
         errors: [
-          { code: "INVALID_STATUS_FILTER", status: 422, exempt: false, desc: "Truyền status ngoài 4 giá trị PENDING, SUCCESS, TIMEOUT, CLOSED.", retry: "Chỉ truyền 1 trong 4 trạng thái hợp lệ hoặc bỏ trống." },
-          { code: "VALIDATION_ERROR", status: 422, exempt: false, desc: "Truyền limit > 100 hoặc offset < 0.", retry: "Chỉnh lại tham số limit nằm trong khoảng 1..100." }
+          { code: "INVALID_STATUS_FILTER", status: 422, retryable: false, desc: "Truyền status ngoài 4 giá trị PENDING, SUCCESS, TIMEOUT, CLOSED.", retry: "Chỉ truyền 1 trong 4 trạng thái hợp lệ hoặc bỏ trống." },
+          { code: "VALIDATION_ERROR", status: 422, retryable: false, desc: "Truyền limit > 100 hoặc offset < 0.", retry: "Chỉnh lại tham số limit nằm trong khoảng 1..100." }
         ]
       },
       {
@@ -2400,9 +2379,9 @@ Cache-Control: no-store
           { name: "Body JSON (SimOrderPublicView)", type: "object", desc: "Cấu trúc JSON đồng nhất 100% với phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_code, all_otps, has_audio, audio_endpoint, ai_candidates, refunded...)." }
         ],
         errors: [
-          { code: "INVALID_WEBHOOK_URL", status: 400, exempt: false, desc: "webhook_url quá 512 ký tự hoặc không dùng giao thức http/https.", retry: "Truyền URL đầy đủ bắt đầu bằng https:// hoặc http:// (<= 512 ký tự)." },
-          { code: "WEBHOOK_SSRF_BLOCKED", status: 400, exempt: false, desc: "webhook_url trỏ vào localhost hoặc dải IP nội bộ.", retry: "Chỉ sử dụng tên miền hoặc IP công khai hợp lệ." },
-          { code: "WEBHOOK_DNS_FAILED", status: 400, exempt: false, desc: "Tên miền trong webhook_url không thể phân giải DNS.", retry: "Kiểm tra lại cấu hình DNS của tên miền nhận Webhook." }
+          { code: "INVALID_WEBHOOK_URL", status: 400, retryable: false, desc: "webhook_url quá 512 ký tự hoặc không dùng giao thức http/https.", retry: "Truyền URL đầy đủ bắt đầu bằng https:// hoặc http:// (<= 512 ký tự)." },
+          { code: "WEBHOOK_SSRF_BLOCKED", status: 400, retryable: false, desc: "webhook_url trỏ vào localhost hoặc dải IP nội bộ.", retry: "Chỉ sử dụng tên miền hoặc IP công khai hợp lệ." },
+          { code: "WEBHOOK_DNS_FAILED", status: 400, retryable: false, desc: "Tên miền trong webhook_url không thể phân giải DNS.", retry: "Kiểm tra lại cấu hình DNS của tên miền nhận Webhook." }
         ]
       }
     ];
@@ -2943,7 +2922,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           <div class="card-row-bottom">
             <div class="card-tags">
               <span class="tag-badge tag-scope">⚡ Quickstart 30s</span>
-              <span class="tag-badge tag-exempt">🔐 Live HMAC Signer</span>
+              <span class="tag-badge tag-ok">🔐 Live HMAC Signer</span>
             </div>
           </div>
         </article>
@@ -3017,7 +2996,6 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
         <tr>${r.map((cell, idx) => idx === 0 ? `<td><strong>${escapeHtml(cell)}</strong></td>` : `<td>${escapeHtml(cell)}</td>`).join('')}</tr>
       `).join('');
 
-      const exemptBadges = AUTOBAN_EXEMPT_CODES.map(c => `<span class="tag-badge tag-exempt">${c}</span>`).join('');
       const nowTs = Math.floor(Date.now() / 1000);
 
       return `
@@ -3049,7 +3027,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                   </tr>
                   <tr>
                     <td><strong>Thanh toán &amp; Hoàn tiền</strong></td>
-                    <td>Dùng chung số dư ví với tài khoản Telegram. Đơn hết 6 phút không có OTP, kho hết số (<code>503 NO_STOCK</code>) hoặc lỗi tạm thời (<code>503 TEMPORARY_ERROR</code>) đều <strong>tự động hoàn 100% về đúng ví gốc</strong>.</td>
+                    <td>Dịch vụ <code>/sim</code> dùng chung số dư <strong>TK Chính</strong> với tài khoản Telegram (chỉ thanh toán bằng TK Chính). Đơn hết 6 phút không có OTP, kho hết số (<code>503 NO_STOCK</code>) hoặc lỗi tạm thời (<code>503 TEMPORARY_ERROR</code>) đều <strong>tự động hoàn 100% về TK Chính</strong>.</td>
                   </tr>
                   <tr>
                     <td><strong>Chống trừ tiền kép</strong></td>
@@ -3130,18 +3108,22 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
         </div>
 
-        <!-- PANEL 4: RFC 9457 ERROR PLAYBOOK & 14 EXEMPT CODES -->
+        <!-- PANEL 4: RFC 9457 ERROR PLAYBOOK & RETRY POLICY -->
         <div class="tab-content-panel ${showErr ? 'active' : ''}" id="${tabPrefix}-errors">
           <div class="detail-section">
-            <div class="section-heading">🛡️ Chuẩn Báo Lỗi RFC 9457 &amp; 14 Mã Lỗi Khách Quan Miễn Trừ Khóa Tự Động</div>
+            <div class="section-heading">📐 Chuẩn Báo Lỗi Quốc Tế RFC 9457 &amp; Quy Tắc Xử Lý Thử Lại (Retry Policy)</div>
             <div class="bento-card-box">
               <p style="margin-bottom: 8px;">
-                Mọi phản hồi lỗi đều trả về JSON chuẩn <code>application/problem+json</code> có trường <code>ok: false</code>, <code>error_code</code> cố định, câu thông báo tiếng Việt <code>display_message</code> / <code>display_message_plain</code> và <code>request_id</code>.
+                Mọi phản hồi lỗi đều trả về JSON chuẩn <code>application/problem+json</code> có trường <code>ok: false</code>, <code>error_code</code> cố định, câu thông báo tiếng Việt <code>display_message</code> / <code>display_message_plain</code>, <code>request_id</code> và header <code>Retry-After</code> (khi cần chờ nhịp).
               </p>
-              <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 6px;">
-                <strong>🟢 14 Mã lỗi khách quan được MIỄN TRỪ 100% khỏi khóa tự động (An toàn tuyệt đối khi kho khan số, bảo trì hoặc chờ nhịp gọi):</strong>
+              <div style="font-size: 12.2px; color: var(--text-sub); line-height: 1.6;">
+                <div style="margin-bottom: 5px;">
+                  • <strong>🔄 Nhóm Tạm Thời / Khách Quan (Được phép Retry):</strong> Khi gặp kho số tạm hết (<code>503 NO_STOCK</code>), kho bảo trì (<code>503 PACKAGE_MAINTENANCE</code>), chạm nhịp gọi (<code>429 RATE_LIMITED</code>) hoặc đầy phiên chờ đồng thời (<code>429 CONCURRENT_LIMIT</code>), tool chỉ cần đọc header <code>Retry-After</code> để chờ đúng số giây hoặc chuyển sang gói SIM khác.
+                </div>
+                <div>
+                  • <strong>🛑 Nhóm Tham Số / Xác Thực / Số Dư (Không tự lặp):</strong> Khi gặp lỗi sai API Key (<code>401/403</code>), thiếu số dư TK Chính (<code>402 INSUFFICIENT_BALANCE</code>) hoặc sai cú pháp dữ liệu (<code>400/422</code>), tool cần dừng vòng lặp để kiểm tra lại cấu hình hoặc nạp thêm số dư trước khi gửi tiếp.
+                </div>
               </div>
-              <div style="display: flex; flex-wrap: wrap; gap: 5px;">${exemptBadges}</div>
             </div>
           </div>
         </div>
@@ -3202,8 +3184,8 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           <td><code>${escapeHtml(er.code)}</code></td>
           <td><strong>HTTP ${er.status}</strong></td>
           <td>
-            <span class="tag-badge ${er.exempt ? 'tag-exempt' : 'tag-ban'}">
-              ${er.exempt ? '🟢 Miễn trừ Auto-Ban' : '🔴 Tính ngưỡng Auto-Ban'}
+            <span class="tag-badge ${er.retryable ? 'tag-ok' : 'tag-stop'}">
+              ${er.retryable ? '🔄 Tạm thời · Thử lại sau' : '🛑 Dừng lặp · Kiểm tra lại'}
             </span>
           </td>
           <td>${escapeHtml(er.desc)}</td>
@@ -3218,7 +3200,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
             <button type="button" class="auth-mode-btn ${activeAuthMode === 'hmac' ? 'active' : ''}" data-auth="hmac" onclick="switchAuthMode('hmac')">🔐 Mode 2: HMAC-SHA256</button>
           </div>
         `
-        : `<span class="tag-badge tag-exempt">${item.kind === 'webhook' ? '🔐 Verify X-SFAST-Signature' : '🌐 Public · Không cần Token'}</span>`;
+        : `<span class="tag-badge tag-ok">${item.kind === 'webhook' ? '🔐 Verify X-SFAST-Signature' : '🌐 Public · Không cần Token'}</span>`;
 
       const modeBadgeText = item.kind === 'webhook'
         ? 'WEBHOOK VERIFY'
@@ -3325,17 +3307,17 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
         </div>
 
-        <!-- PANEL 4: ERROR CODES & AUTO-BAN EXEMPTION TABLE -->
+        <!-- PANEL 4: ERROR CODES & RETRY STRATEGY TABLE -->
         <div class="tab-content-panel ${showErr ? 'active' : ''}" id="${tabPrefix}-errors">
           <div class="detail-section">
-            <div class="section-heading">⚠️ Bảng Mã Lỗi, Trạng Thái Miễn Trừ Auto-Ban &amp; Chiến Lược Retry</div>
+            <div class="section-heading">⚠️ Bảng Mã Lỗi &amp; Hướng Dẫn Xử Lý (Chuẩn RFC 9457)</div>
             <div class="table-scroll-wrap">
               <table class="mini-table">
                 <thead>
                   <tr>
                     <th>error_code</th>
                     <th>HTTP</th>
-                    <th>Khiên Bảo Vệ</th>
+                    <th>Chính Sách Retry</th>
                     <th>Nguyên nhân</th>
                     <th>Chiến lược xử lý trên Tool</th>
                   </tr>
@@ -3367,7 +3349,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
           <div class="inspector-meta-row">
             <span class="tag-badge tag-scope">🌐 OpenAPI 3.1.0 &amp; RFC 9457</span>
-            <span class="tag-badge tag-exempt">🟢 14 Mã Miễn Trừ Auto-Ban</span>
+            <span class="tag-badge tag-ok">🔄 Retry-After Chuẩn HTTP</span>
             <span class="tag-badge tag-idem">🔑 Idempotency-Key 24h</span>
           </div>
         `;
