@@ -8,9 +8,9 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>SFAST Developer Portal v3.0 — Tài Liệu Public API & SIM API v2</title>
+  <title>Tài Liệu API SFAST — Thuê SIM & Nhận Mã OTP Tự Động</title>
   <meta name="description"
-    content="Cổng tài liệu kỹ thuật SFAST Public API v2.0 chuẩn OpenAPI 3.1.0 & RFC 9457: Trang Bắt Đầu Tích Hợp, Sơ đồ quy trình 3 bước, Ma trận tính năng, Xác thực kép Bearer / HMAC-SHA256, Outbound Signed Webhook và Code mẫu 4 ngôn ngữ.">
+    content="Tài liệu kết nối API SFAST đơn giản, thực chiến: Xem số dư, Bảng giá gói SIM, Thuê số điện thoại Shopee, Lấy mã OTP tự động (hoàn tiền 100% sau 6 phút nếu không có mã) và Code mẫu 4 ngôn ngữ.">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1122,6 +1122,49 @@
     .json-num { color: #FCD34D; }
     .json-bool { color: #F472B6; font-weight: 700; }
 
+    /* COLLAPSIBLE ADVANCED BOX (PROGRESSIVE DISCLOSURE) */
+    details.adv-collapse {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: 8px 12px;
+      margin-top: 8px;
+    }
+
+    details.adv-collapse > summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--border-active);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+
+    details.adv-collapse > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.adv-collapse > summary::after {
+      content: "▼ Bấm để mở";
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    details.adv-collapse[open] > summary::after {
+      content: "▲ Thu gọn";
+    }
+
+    details.adv-collapse[open] > summary {
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border-color);
+    }
+
     /* HMAC PLAYGROUND */
     .pg-form-grid {
       display: grid;
@@ -1434,7 +1477,7 @@
           <div class="brand-logo">🌐</div>
           <div class="brand-title">
             SFAST DEVELOPER PORTAL
-            <span class="brand-badge">Public API v2.0 · OpenAPI 3.1</span>
+            <span class="brand-badge">API v2.0 · JSON REST</span>
           </div>
         </a>
 
@@ -1500,7 +1543,7 @@
       <button class="baseurl-preset-btn" onclick="setBaseUrlPreset('https://api.sfastvn.com')">🌐 api.sfastvn.com (Chính)</button>
       <button class="baseurl-preset-btn" onclick="copyText(getBaseUrl(), 'Đã sao chép Base URL!', event, this)">📋 Copy Base URL</button>
       <button class="baseurl-preset-btn" style="background: var(--brand-blue-gradient); color: #fff; border-color: transparent;"
-        onclick="selectGettingStarted()">🚀 Mở Hướng Dẫn Bắt Đầu &amp; Công Cụ Ký HMAC</button>
+        onclick="selectGettingStarted()">🚀 Hướng Dẫn Bắt Đầu Nhanh (3 Bước)</button>
     </div>
 
     <!-- MASTER-DETAIL 2-COLUMN CONTAINER -->
@@ -1528,7 +1571,7 @@
         <div class="segmented-tabs-bar" id="desktop-tabs-bar">
           <button class="seg-tab-btn active" data-tab="all" onclick="switchDetailTab('all', this)">👁️ Tất Cả (All-in-One)</button>
           <button class="seg-tab-btn" data-tab="spec" onclick="switchDetailTab('spec', this)">📋 Đặc Tả &amp; Tham Số</button>
-          <button class="seg-tab-btn" data-tab="code" onclick="switchDetailTab('code', this)">💻 Code Mẫu (Bearer / HMAC)</button>
+          <button class="seg-tab-btn" data-tab="code" onclick="switchDetailTab('code', this)">💻 Code Mẫu Chạy Ngay</button>
           <button class="seg-tab-btn" data-tab="response" onclick="switchDetailTab('response', this)">📤 Response &amp; Trường</button>
           <button class="seg-tab-btn" data-tab="errors" onclick="switchDetailTab('errors', this)">⚠️ Mã Lỗi &amp; Retry</button>
         </div>
@@ -1621,23 +1664,23 @@
         summary: "Thuê số điện thoại Shopee tự động lọc ZIN theo kho số động V1..V_max, nhận mã OTP SMS / Voice .ogg / AI Hint, tự động hoàn tiền 100% sau 6 phút và thuê lại số cũ không giới hạn số lần trong 30 phút.",
         gettingStartedFlow: [
           {
-            step: "BƯỚC 1 · KHỞI TẠO & CHỌN KHO SỐ",
-            title: "Lấy API Key & Tra Bảng Giá Kho SIM Động",
-            desc: "Gõ /api trong chat riêng với Bot để tạo Key. Gọi GET /api/v2/sim/packages hoặc GET /api/v2/sim/otp-status để chọn sim_version (V1..V_max) đang mở và có tỷ lệ mã OTP về cao nhất.",
+            step: "BƯỚC 1 · LẤY KEY & BẢNG GIÁ",
+            title: "Lấy API Key & Chọn Kho SIM",
+            desc: "Gõ /api trên Bot để sao chép API Key. Gọi GET /api/v2/sim/packages (hoặc /otp-status) để xem danh sách gói sim_version đang mở và tỷ lệ mã về.",
             targetId: "03",
             btnLabel: "Xem #03 GET /packages ➔"
           },
           {
-            step: "BƯỚC 2 · TẠO PHIÊN THUÊ SỐ",
-            title: "Gửi Yêu Cầu Thuê Số (Idempotency-Key)",
-            desc: "Gọi POST /api/v2/sim/orders kèm header Idempotency-Key (UUID v4) và JSON body {\"sim_version\": 1} (nhà mạng do Admin cấu hình sẵn theo gói; tùy chọn truyền thêm webhook_url).",
+            step: "BƯỚC 2 · THUÊ SỐ MỚI",
+            title: "Gửi Yêu Cầu Lấy Số Điện Thoại",
+            desc: "Gọi POST /api/v2/sim/orders kèm header Authorization: Bearer YOUR_API_KEY, Idempotency-Key (UUID) và body {\"sim_version\": 1} để nhận ngay SĐT và mã order_id.",
             targetId: "05",
             btnLabel: "Xem #05 POST /orders ➔"
           },
           {
-            step: "BƯỚC 3 · NHẬN OTP & THUÊ LẠI SỐ CŨ",
-            title: "Poll OTP Mỗi 4–5 Giây Hoặc Nhận Webhook",
-            desc: "Gọi GET /api/v2/sim/orders/{order_id} mỗi 4–5s/lần hoặc đăng ký webhook_url để nhận đẩy OTP tức thì (tự động hoàn 100% sau 6 phút nếu không có mã; với Voice OTP nên lưu file .ogg cục bộ một lần). Các kho có rehire_supported: true cho phép gọi POST /rehire bao nhiêu lần tùy thích trong 30 phút.",
+            step: "BƯỚC 3 · LẤY MÃ OTP (TỐI ĐA 6 PHÚT)",
+            title: "Kiểm Tra OTP Mỗi 4–5s (Quá 6 Phút Tự Hoàn Tiền)",
+            desc: "Gọi lặp GET /api/v2/sim/orders/{order_id} mỗi 4–5 giây/lần trong tối đa 6 phút (hoặc nhận đẩy qua webhook_url). Quá 6 phút không có OTP, hệ thống tự động hoàn 100% tiền về TK Chính!",
             targetId: "06",
             btnLabel: "Xem #06 Poll OTP ➔"
           }
@@ -1667,14 +1710,14 @@
         method: "GET",
         path: "/health",
         samplePath: "/health",
-        name: "Healthcheck & Trạng Thái Cổng API",
+        name: "Kiểm Tra Kết Nối Cổng API",
         scope: "Public (Không cần Token)",
         authRequired: false,
         idempotency: false,
         rateCost: "Miễn phí · Không cần Token",
         summary: "Kiểm tra trạng thái hoạt động của cổng SFAST Public API (https://api.sfastvn.com) và trạng thái mở của dịch vụ Thuê SIM Shopee (sim_v2).",
         usageRules: [
-          "Endpoint công khai, không cần gửi header Authorization hay chữ ký HMAC-SHA256.",
+          "Endpoint công khai, không cần gửi API Key.",
           "Khuyến nghị gọi kiểm tra api_enabled: true và modules.sim_v2: true trước khi khởi chạy batch đơn lớn."
         ],
         params: [
@@ -1724,18 +1767,18 @@
         method: "GET",
         path: "/api/v2/sim/account/balance",
         samplePath: "/api/v2/sim/account/balance",
-        name: "Tra Cứu Số Dư Tài Khoản Chính (TK Chính)",
+        name: "Xem Số Dư Tài Khoản (TK Chính)",
         scope: "account:read",
         authRequired: true,
         idempotency: false,
         rateCost: "Miễn phí · 1 req/lần",
         summary: "Lấy thông tin số dư Tài khoản Chính (balance, balance_formatted) khả dụng để thanh toán dịch vụ Thuê SIM Shopee (/sim).",
         usageRules: [
-          "Yêu cầu xác thực bằng Bearer Token (Authorization: Bearer sf_live_...) hoặc 4 headers HMAC-SHA256.",
+          "Truyền khóa xác thực qua header Authorization: Bearer YOUR_API_KEY (hoặc X-API-Key: YOUR_API_KEY).",
           "Dịch vụ Thuê SIM (/sim) chỉ áp dụng thanh toán bằng Tài khoản Chính (TK Chính), đồng bộ thời gian thực với lệnh /tk trên Bot Telegram."
         ],
         params: [
-          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc (Bearer)", desc: "Bearer sf_live_<8_hex>_<32_hex> (Hoặc gửi X-API-Key + X-Timestamp + X-Nonce + X-Signature ở chế độ HMAC)." }
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (sao chép khóa từ lệnh /api trên Bot Telegram)." }
         ],
         billingNote: "Không tốn phí. Phản ánh số dư TK Chính thời gian thực đồng bộ 100% với lệnh /tk trên Bot Telegram.",
         requestBodySample: null,
@@ -1767,7 +1810,6 @@
         ],
         errors: [
           { code: "MISSING_API_KEY", status: 401, retryable: false, desc: "Chưa truyền header Authorization hoặc X-API-Key.", retry: "Bổ sung API Key trước khi gọi lại." },
-          { code: "INVALID_API_KEY_FORMAT", status: 401, retryable: false, desc: "Định dạng API Key không đúng chuẩn sf_live_<8_hex>_<32_hex>.", retry: "Gõ /api trên Bot để lấy Key chuẩn." },
           { code: "INVALID_API_KEY", status: 401, retryable: false, desc: "Sai API Key hoặc Key đã được xoay sang mã mới.", retry: "Dừng lặp! Kiểm tra lại Key mới nhất trong /api." },
           { code: "API_KEY_REVOKED", status: 403, retryable: false, desc: "API Key đã bị thu hồi.", retry: "Vào /api trên Bot để tạo Key mới." },
           { code: "USER_BANNED", status: 403, retryable: false, desc: "Tài khoản Telegram gắn với Key đang bị khóa.", retry: "Liên hệ Admin hỗ trợ." },
@@ -1777,7 +1819,7 @@
           { code: "INVALID_TIMESTAMP", status: 401, retryable: false, desc: "Header X-Timestamp không phải số nguyên Unix giây.", retry: "Truyền Unix timestamp tính bằng giây." },
           { code: "TIMESTAMP_EXPIRED", status: 401, retryable: false, desc: "X-Timestamp lệch quá ±300 giây (5 phút) so với giờ máy chủ.", retry: "Đồng bộ lại giờ hệ thống NTP." },
           { code: "NONCE_REPLAYED", status: 401, retryable: false, desc: "Mã X-Nonce bị trùng lặp trong vòng 5 phút.", retry: "Sinh chuỗi X-Nonce mới duy nhất cho mỗi request." },
-          { code: "INVALID_HMAC_SIGNATURE", status: 401, retryable: false, desc: "Chữ ký X-Signature không khớp với chuỗi Canonical và HMAC Secret (48 ký tự hex).", retry: "Kiểm tra lại chuỗi Canonical 5 dòng (không kèm ?query) và HMAC Secret 48 ký tự hex." },
+          { code: "INVALID_HMAC_SIGNATURE", status: 401, retryable: false, desc: "Chữ ký X-Signature không khớp khi dùng chế độ HMAC nâng cao.", retry: "Kiểm tra lại Secret Key và đường dẫn path không kèm ?query." },
           { code: "INSUFFICIENT_SCOPE", status: 403, retryable: false, desc: "Token không có quyền account:read.", retry: "Liên hệ Admin cấp lại scope." },
           { code: "USER_NOT_FOUND", status: 404, retryable: false, desc: "Không tìm thấy tài khoản khách hàng gắn với API Key.", retry: "Gõ /start trên Bot trước khi dùng API." }
         ]
@@ -1792,7 +1834,7 @@
         method: "GET",
         path: "/api/v2/sim/packages",
         samplePath: "/api/v2/sim/packages",
-        name: "Danh Sách Gói SIM Shopee Động & Tỷ Lệ Mã Về",
+        name: "Lấy Bảng Giá & Danh Sách Gói SIM",
         scope: "sim:read",
         authRequired: true,
         idempotency: false,
@@ -1803,7 +1845,7 @@
           "Đồng bộ 100% với menu /sim trên Bot Telegram: trường quality_rate_today và quality_badge (🚀 MÃ SIÊU TỐC >=85%, 🔥 MÃ RẤT NHANH >=70%, 🎯 MÃ ỔN ĐỊNH >=50%) xuất hiện khi gói đã cấp >= 3 số trong 24h và tỷ lệ đạt từ 50% trở lên."
         ],
         params: [
-          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer sf_live_<8_hex>_<32_hex> (hoặc 4 headers HMAC-SHA256)." }
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (hoặc X-API-Key: YOUR_API_KEY)." }
         ],
         billingNote: "Không tốn phí. Tool nên gọi định kỳ 30–60s/lần để cập nhật giá gói và chọn kho có quality_rate_today cao nhất.",
         requestBodySample: null,
@@ -1872,7 +1914,7 @@
         method: "GET",
         path: "/api/v2/sim/otp-status",
         samplePath: "/api/v2/sim/otp-status?lookback_min=30",
-        name: "Top 10 Kho SIM Đang Nhận OTP Nhanh Nhất (/otpstatus)",
+        name: "Xem Top 10 Kho SIM Về OTP Nhanh Nhất",
         scope: "sim:read",
         authRequired: true,
         idempotency: false,
@@ -1880,7 +1922,7 @@
         summary: "Kế thừa 100% thuật toán thống kê /otpstatus trên Bot Telegram: trả về bảng xếp hạng Top 10 gói SIM (top_packages[]) có mã OTP về nhiều và nhạy nhất trong khoảng thời gian lookback_min phút gần đây (mặc định 10 phút).",
         usageRules: [
           "Truyền query lookback_min (1..1440) để xem thống kê theo khung thời gian mong muốn (nếu bỏ trống mặc định lấy 10 phút gần nhất như lệnh /otpstatus trên Bot).",
-          "Lưu ý khi ký HMAC-SHA256: chuỗi Canonical chỉ ký phần path '/api/v2/sim/otp-status' (không bao gồm '?lookback_min=30')."
+          "Nếu bật chế độ chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/otp-status' (không kèm '?lookback_min=30')."
         ],
         params: [
           { loc: "Query", name: "lookback_min", type: "integer (1..1440)", req: "Tùy chọn", desc: "Khoảng thời gian thống kê (phút). Nếu bỏ trống sẽ mặc định lấy 10 phút gần nhất (đồng bộ 100% với lệnh /otpstatus trên Bot Telegram)." }
@@ -1934,7 +1976,7 @@
         method: "POST",
         path: "/api/v2/sim/orders",
         samplePath: "/api/v2/sim/orders",
-        name: "Tạo Đơn Thuê Số Điện Thoại Shopee Mới",
+        name: "Thuê Số Điện Thoại Shopee Mới",
         scope: "sim:rent",
         authRequired: true,
         idempotency: true,
@@ -2034,14 +2076,14 @@
         method: "GET",
         path: "/api/v2/sim/orders/{order_id}",
         samplePath: "/api/v2/sim/orders/SIM-2311-849201",
-        name: "Kiểm Tra Trạng Thái Đơn & Nhận Mã OTP / Voice / AI Hint",
+        name: "Lấy Mã OTP & Kiểm Tra Trạng Thái Đơn",
         scope: "sim:read",
         authRequired: true,
         idempotency: false,
-        rateCost: "Khuyến nghị gọi 4–5 giây/lần",
+        rateCost: "Gọi mỗi 4–5s/lần (tối đa 6 phút)",
         summary: "Kiểm tra trạng thái đơn thuê SIM theo thời gian thực. Tự động bóc tách mã OTP chính (otp_code), danh sách đa mã (all_otps[], has_multi_otp), nội dung SMS sạch (sms_content), file ghi âm cuộc gọi (.ogg) kèm gợi ý nhận diện giọng nói AI (ai_candidates khi là Voice OTP không có SMS text). Nếu kho báo hết hạn sớm hoặc quá 6 phút sẽ tự động hoàn tiền và trả về TIMEOUT.",
         usageRules: [
-          "Chu kỳ poll chuẩn: gọi cách nhau 4–5 giây/lần cho đến khi order_status chuyển sang SUCCESS hoặc TIMEOUT (tự động hoàn 100% sau 6 phút).",
+          "Kiểm tra lặp lại mỗi 4–5 giây/lần trong tối đa 6 phút (360 giây) cho đến khi order_status là SUCCESS (có mã OTP) hoặc TIMEOUT (quá 6 phút không có OTP — hệ thống tự động hoàn 100% tiền về TK Chính).",
           "Khi đơn nhận Voice OTP (has_audio: true) mà không có mã SMS văn bản, hệ thống tự chạy AI nhận diện giọng nói trả về trong ai_candidates[] và ai_hint_message."
         ],
         params: [
@@ -2109,7 +2151,7 @@
         method: "POST",
         path: "/api/v2/sim/orders/{order_id}/rehire",
         samplePath: "/api/v2/sim/orders/SIM-2311-849201/rehire",
-        name: "Thuê Lại Số Cũ Không Giới Hạn Số Lần Trong 30 Phút",
+        name: "Thuê Lại Số Cũ (Trong 30 Phút)",
         scope: "sim:rent",
         authRequired: true,
         idempotency: true,
@@ -2191,7 +2233,7 @@
         method: "GET",
         path: "/api/v2/sim/orders/{order_id}/audio",
         samplePath: "/api/v2/sim/orders/SIM-2311-849201/audio",
-        name: "Stream File Ghi Âm Voice OTP (.ogg)",
+        name: "Tải File Ghi Âm Cuộc Gọi OTP (.ogg)",
         scope: "sim:read",
         authRequired: true,
         idempotency: false,
@@ -2246,7 +2288,7 @@ Cache-Control: no-store
         method: "GET",
         path: "/api/v2/sim/orders",
         samplePath: "/api/v2/sim/orders?status=SUCCESS&limit=20&offset=0",
-        name: "Tra Cứu Lịch Sử Đơn Thuê SIM Qua API (Phân Trang)",
+        name: "Xem Lịch Sử Đơn Thuê SIM",
         scope: "sim:read",
         authRequired: true,
         idempotency: false,
@@ -2254,7 +2296,7 @@ Cache-Control: no-store
         summary: "Tra cứu danh sách các đơn thuê SIM đã tạo qua Public API của tài khoản, hỗ trợ lọc theo trạng thái (status: PENDING, SUCCESS, TIMEOUT, CLOSED) và phân trang (limit, offset).",
         usageRules: [
           "Tham số status chỉ chấp nhận 1 trong 4 giá trị hợp lệ: PENDING, SUCCESS, TIMEOUT, CLOSED (truyền giá trị khác sẽ trả 422 INVALID_STATUS_FILTER).",
-          "Lưu ý khi ký HMAC-SHA256: dòng thứ 2 của chuỗi Canonical chỉ ký '/api/v2/sim/orders' (không kèm '?status=SUCCESS&limit=20&offset=0')."
+          "Nếu bật chế độ chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/orders' (không kèm '?status=SUCCESS&limit=20&offset=0')."
         ],
         params: [
           { loc: "Query", name: "status", type: "string", req: "Tùy chọn", desc: "Lọc theo trạng thái đơn: PENDING, SUCCESS, TIMEOUT, hoặc CLOSED." },
@@ -2315,7 +2357,7 @@ Cache-Control: no-store
         method: "WEBHOOK",
         displayPath: "POST <webhook_url> (SFAST ➔ Server của Sếp)",
         samplePath: "https://your-server.com/webhooks/sfast",
-        name: "Chuẩn Outbound Signed Webhook (Đẩy OTP Tự Động)",
+        name: "Nhận Mã OTP Tự Động Qua Webhook",
         scope: "X-SFAST-Signature (HMAC-SHA256)",
         authRequired: false,
         idempotency: false,
@@ -2364,7 +2406,7 @@ Cache-Control: no-store
         errorSample: `{
   "ok": false,
   "type": "https://api.sfastvn.com/errors/webhook_ssrf_blocked",
-  "title": "Địa chỉ Webhook bị từ chối vì lý do bảo mật (SSRF Guard)",
+  "title": "Địa chỉ Webhook không hợp lệ (chỉ nhận tên miền/IP công khai)",
   "status": 400,
   "error_code": "WEBHOOK_SSRF_BLOCKED",
   "detail": "🛡️ \`webhook_url\` không được trỏ vào localhost hoặc mạng nội bộ.",
@@ -2376,7 +2418,7 @@ Cache-Control: no-store
         fields: [
           { name: "X-SFAST-Event", type: "enum", desc: "sim.order.otp_received (Khi có mã OTP) | sim.order.timeout (Khi hết 6 phút hoàn tiền)." },
           { name: "X-SFAST-Signature", type: "t=<ts>,v1=<hex>", desc: "Cách kiểm tra: tách ts và v1, tính expected = HMAC_SHA256(secret, ts + '.' + raw_body), so sánh bằng hmac.compare_digest(v1, expected)." },
-          { name: "Body JSON (SimOrderPublicView)", type: "object", desc: "Cấu trúc JSON đồng nhất 100% với phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_code, all_otps, has_audio, audio_endpoint, ai_candidates, refunded...)." }
+          { name: "Body JSON", type: "object", desc: "Cấu trúc JSON giống hệt phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_code, all_otps, has_audio, audio_endpoint, ai_candidates, refunded...)." }
         ],
         errors: [
           { code: "INVALID_WEBHOOK_URL", status: 400, retryable: false, desc: "webhook_url quá 512 ký tự hoặc không dùng giao thức http/https.", retry: "Truyền URL đầy đủ bắt đầu bằng https:// hoặc http:// (<= 512 ký tự)." },
@@ -2552,7 +2594,7 @@ Cache-Control: no-store
       const cleanPath = rawPath.split('?')[0] || '/';
       const ts = (document.getElementById(`${prefix}-ts`)?.value || '').trim();
       const nonce = (document.getElementById(`${prefix}-nonce`)?.value || '').trim();
-      const secret = (document.getElementById(`${prefix}-secret`)?.value || '4b8e2f1a9c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d').trim();
+      const secret = (document.getElementById(`${prefix}-secret`)?.value || 'YOUR_SECRET_KEY').trim();
       const bodyStr = method === 'GET' ? '' : (document.getElementById(`${prefix}-body`)?.value || '');
       const out = document.getElementById(`${prefix}-result`);
       if (!out) return;
@@ -2588,7 +2630,7 @@ Cache-Control: no-store
       const bodyStr = method === 'GET' ? '' : (document.getElementById(`${prefix}-body`)?.value || '');
       const fullUrl = `${getBaseUrl()}${rawPath.startsWith('/') ? rawPath : '/' + rawPath}`;
       let cmd = `curl -X ${method} "${fullUrl}" \\\n` +
-        `  -H "X-API-Key: sf_live_a1b2c3d4_your_secret_key" \\\n` +
+        `  -H "X-API-Key: YOUR_API_KEY" \\\n` +
         `  -H "X-Timestamp: ${ts}" \\\n` +
         `  -H "X-Nonce: ${nonce}" \\\n` +
         `  -H "X-Signature: ${lastPgSig || '<x_signature>'}"`;
@@ -2664,8 +2706,8 @@ curl -X POST "${fullUrl}" \\
       // 2. MODE HMAC-SHA256 (FOR AUTHENTICATED ENDPOINTS — BYTE-EXACT CANONICAL SIGNING)
       if (item.authRequired && authMode === 'hmac') {
         if (lang === 'curl') {
-          return `API_KEY="sf_live_a1b2c3d4_your_secret_key"
-HMAC_SECRET="4b8e2f1a9c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"
+          return `API_KEY="YOUR_API_KEY"
+HMAC_SECRET="YOUR_SECRET_KEY"
 TS=$(date +%s)
 NONCE="nonce_$(date +%s%N)"
 BODY='${compactBodyStr}'
@@ -2684,8 +2726,8 @@ curl -X ${item.method} "${fullUrl}" \\
           return `import time, uuid, json, hmac, hashlib, urllib.parse, requests
 
 url = "${fullUrl}"
-api_key = "sf_live_a1b2c3d4_your_secret_key"
-hmac_secret = "4b8e2f1a9c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"
+api_key = "YOUR_API_KEY"
+hmac_secret = "YOUR_SECRET_KEY"
 
 ${isPost && hasBodyObj ? `payload = ${JSON.stringify(item.requestBodySample)}\nraw_body = json.dumps(payload, separators=(",", ":")).encode("utf-8")` : 'raw_body = b""'}
 ts = str(int(time.time()))
@@ -2709,8 +2751,8 @@ print(resp.status_code, ${isBinary ? 'len(resp.content)' : 'resp.json()'})`;
           return `import crypto from "node:crypto";
 
 const url = "${fullUrl}";
-const apiKey = "sf_live_a1b2c3d4_your_secret_key";
-const hmacSecret = "4b8e2f1a9c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d";
+const apiKey = "YOUR_API_KEY";
+const hmacSecret = "YOUR_SECRET_KEY";
 
 const rawBody = ${isPost && hasBodyObj ? `JSON.stringify(${JSON.stringify(item.requestBodySample)})` : '""'};
 const ts = String(Math.floor(Date.now() / 1000));
@@ -2739,8 +2781,8 @@ using System.Security.Cryptography;
 using System.Text;
 
 var url = "${fullUrl}";
-var apiKey = "sf_live_a1b2c3d4_your_secret_key";
-var hmacSecret = "4b8e2f1a9c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d";
+var apiKey = "YOUR_API_KEY";
+var hmacSecret = "YOUR_SECRET_KEY";
 var rawBody = ${isPost && hasBodyObj ? `"${compactBodyStr.replace(/"/g, '\\"')}"` : '""'};
 
 var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
@@ -2765,7 +2807,7 @@ Console.WriteLine((int)resp.StatusCode + " " + await resp.Content.ReadAsStringAs
       if (lang === 'curl') {
         let cmd = `curl -X ${item.method} "${fullUrl}"`;
         if (item.authRequired) {
-          cmd += ` \\\n  -H "Authorization: Bearer sf_live_a1b2c3d4_your_secret_key"`;
+          cmd += ` \\\n  -H "Authorization: Bearer YOUR_API_KEY"`;
         }
         if (item.idempotency) {
           cmd += ` \\\n  -H "Idempotency-Key: idem_550e8400_e29b_41d4_a716"`;
@@ -2779,7 +2821,7 @@ Console.WriteLine((int)resp.StatusCode + " " + await resp.Content.ReadAsStringAs
       if (lang === 'python') {
         const hdrLines = [];
         if (item.authRequired) {
-          hdrLines.push('    "Authorization": "Bearer sf_live_a1b2c3d4_your_secret_key"');
+          hdrLines.push('    "Authorization": "Bearer YOUR_API_KEY"');
         }
         if (item.idempotency) {
           hdrLines.push('    "Idempotency-Key": "idem_550e8400_e29b_41d4_a716"');
@@ -2807,7 +2849,7 @@ print(resp.status_code, ${isBinary ? 'len(resp.content)' : 'resp.json()'})`;
       if (lang === 'node') {
         const hdrLines = [];
         if (item.authRequired) {
-          hdrLines.push('    "Authorization": "Bearer sf_live_a1b2c3d4_your_secret_key"');
+          hdrLines.push('    "Authorization": "Bearer YOUR_API_KEY"');
         }
         if (item.idempotency) {
           hdrLines.push('    "Idempotency-Key": "idem_550e8400_e29b_41d4_a716"');
@@ -2830,7 +2872,7 @@ using System.Net.Http.Headers;
 using System.Text;
 
 using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-${item.authRequired ? 'client.DefaultRequestHeaders.Authorization =\n    new AuthenticationHeaderValue("Bearer", "sf_live_a1b2c3d4_your_secret_key");\n' : ''}${item.idempotency ? 'client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());\n' : ''}${isPost
+${item.authRequired ? 'client.DefaultRequestHeaders.Authorization =\n    new AuthenticationHeaderValue("Bearer", "YOUR_API_KEY");\n' : ''}${item.idempotency ? 'client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());\n' : ''}${isPost
         ? `var content = new StringContent("${compactBodyStr.replace(/"/g, '\\"')}", Encoding.UTF8, "application/json");\nvar resp = await client.PostAsync("${fullUrl}", content);`
         : `var resp = await client.GetAsync("${fullUrl}");`}
 Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
@@ -2914,15 +2956,15 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           <div class="card-row-top">
             <div class="card-title-group">
               <span class="method-badge method-START">🚀 BẮT ĐẦU</span>
-              <h3 class="card-name">Bắt Đầu Tích Hợp · Quy Trình 3 Bước &amp; HMAC Playground</h3>
+              <h3 class="card-name">Bắt Đầu Nhanh · Quy Trình 3 Bước &amp; Code Mẫu</h3>
             </div>
             <span style="font-size: 12px; color: var(--text-muted);">➔</span>
           </div>
-          <div class="card-summary-line">Tổng quan Base URL, Xác thực kép Bearer / HMAC-SHA256, Sơ đồ luồng thuê số &amp; Ma trận tính năng.</div>
+          <div class="card-summary-line">Lấy API Key từ Bot, truyền Bearer YOUR_API_KEY, code mẫu thuê số &amp; kiểm tra OTP tối đa 6 phút (quá 6p tự hoàn 100%).</div>
           <div class="card-row-bottom">
             <div class="card-tags">
-              <span class="tag-badge tag-scope">⚡ Quickstart 30s</span>
-              <span class="tag-badge tag-ok">🔐 Live HMAC Signer</span>
+              <span class="tag-badge tag-scope">⚡ Dán Code Chạy Ngay</span>
+              <span class="tag-badge tag-ok">⏱ Tối Đa 6 Phút · Tự Hoàn 100%</span>
             </div>
           </div>
         </article>
@@ -2998,13 +3040,40 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
 
       const nowTs = Math.floor(Date.now() / 1000);
 
+      const quickstartPy = `import time, uuid, requests
+
+BASE_URL = "${escapeHtml(getBaseUrl())}"
+HEADERS = {"Authorization": "Bearer YOUR_API_KEY"}
+
+# 1. Thuê số Shopee mới (ví dụ gói sim_version = 1)
+order = requests.post(
+    f"{BASE_URL}/api/v2/sim/orders",
+    headers={**HEADERS, "Idempotency-Key": str(uuid.uuid4())},
+    json={"sim_version": 1},
+    timeout=60,
+).json()
+order_id, phone = order["order_id"], order["phone"]
+print("SĐT nhận được:", phone, "| Mã đơn:", order_id)
+
+# 2. Kiểm tra OTP mỗi 4-5 giây/lần (tối đa 6 phút = 360s; quá 6 phút tự hoàn tiền 100%)
+deadline = time.time() + 360
+while time.time() < deadline:
+    time.sleep(4)
+    res = requests.get(f"{BASE_URL}/api/v2/sim/orders/{order_id}", headers=HEADERS, timeout=30).json()
+    if res.get("order_status") == "SUCCESS":
+        print("Mã OTP:", res["otp_code"])
+        break
+    if res.get("order_status") in ("TIMEOUT", "CLOSED"):
+        print("Quá 6 phút chưa có OTP — hệ thống đã tự động hoàn 100% tiền về TK Chính!")
+        break`;
+
       return `
         <!-- PANEL 1: 3-STEP WORKFLOW & ONBOARDING SPEC -->
         <div class="tab-content-panel ${showSpec ? 'active' : ''}" id="${tabPrefix}-spec">
           <div class="detail-section">
             <div class="section-heading">
-              <span>🚀 Quy Trình Tích Hợp Thuê Số &amp; Nhận Mã OTP (3 Bước Trực Quan)</span>
-              <span class="tag-badge tag-scope">Chuẩn REST JSON · UTF-8</span>
+              <span>🚀 Quy Trình Thuê Số &amp; Nhận Mã OTP Tự Động (3 Bước Đơn Giản)</span>
+              <span class="tag-badge tag-scope">Chuẩn JSON · UTF-8</span>
             </div>
             <div class="workflow-3col-grid">${flowCards}</div>
 
@@ -3013,25 +3082,29 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                 <thead>
                   <tr>
                     <th>Hạng mục</th>
-                    <th>Quy chuẩn tích hợp trên SFAST Public API v2.0</th>
+                    <th>Thông tin kết nối nhanh SFAST API</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><strong>Tên miền chính thức</strong></td>
-                    <td><code>https://api.sfastvn.com</code> (100% HTTPS qua Cloudflare Edge, định dạng JSON <code>application/json; charset=utf-8</code>).</td>
+                    <td><strong>Tên miền API</strong></td>
+                    <td><code>https://api.sfastvn.com</code> (HTTPS, trả về JSON <code>application/json; charset=utf-8</code>).</td>
                   </tr>
                   <tr>
-                    <td><strong>Khởi tạo API Key</strong></td>
-                    <td>Gõ lệnh <code>/api</code> trong chat riêng với Bot Telegram (tối đa 3 Key đang hoạt động / tài khoản) ➔ Bấm <strong>➕ Tạo Key Mới</strong> để nhận cặp <strong>API Key</strong> (<code>sf_live_&lt;8_hex&gt;_&lt;32_hex&gt;</code>) và <strong>HMAC Secret</strong> (chuỗi <code>48</code> ký tự hex nguyên bản, kèm nút <strong>📋 Sao chép</strong> 1 chạm). Bấm vào từng Key để <strong>✏️ Đặt tên gợi nhớ</strong> hoặc khóa cứng IP máy chủ tại <strong>🛡️ IP Whitelist</strong>.</td>
+                    <td><strong>Lấy API Key</strong></td>
+                    <td>Gõ lệnh <code>/api</code> trong chat riêng với Bot Telegram ➔ Bấm <strong>➕ Tạo Key Mới</strong> rồi bấm <strong>📋 Sao chép API Key</strong> để dán vào <code>YOUR_API_KEY</code> trên tool (tối đa 3 Key / tài khoản; hỗ trợ <strong>✏️ Đặt tên Key</strong> và khóa cứng IP VPS tại <strong>🛡️ IP Whitelist</strong>).</td>
                   </tr>
                   <tr>
-                    <td><strong>Thanh toán &amp; Hoàn tiền</strong></td>
-                    <td>Dịch vụ <code>/sim</code> dùng chung số dư <strong>TK Chính</strong> với tài khoản Telegram (chỉ thanh toán bằng TK Chính). Đơn hết 6 phút không có OTP, kho hết số (<code>503 NO_STOCK</code>) hoặc lỗi tạm thời (<code>503 TEMPORARY_ERROR</code>) đều <strong>tự động hoàn 100% về TK Chính</strong>.</td>
+                    <td><strong>Xác thực mặc định</strong></td>
+                    <td>Chỉ cần truyền 1 header: <code>Authorization: Bearer YOUR_API_KEY</code> (hoặc <code>X-API-Key: YOUR_API_KEY</code>).</td>
                   </tr>
                   <tr>
-                    <td><strong>Chống trừ tiền kép</strong></td>
-                    <td>Mọi lệnh tạo đơn (<code>POST /orders</code>) và thuê lại (<code>POST /rehire</code>) bắt buộc truyền header <code>Idempotency-Key: &lt;uuid-v4&gt;</code> (hiệu lực 24h).</td>
+                    <td><strong>Thời gian chờ &amp; Hoàn tiền</strong></td>
+                    <td>Dịch vụ <code>/sim</code> thanh toán bằng <strong>TK Chính</strong>. Tool kiểm tra OTP mỗi <strong>4–5 giây/lần</strong> trong tối đa <strong>6 phút (360 giây)</strong> — quá 6 phút không có OTP, kho tạm hết số (<code>503 NO_STOCK</code>) hoặc lỗi tạm (<code>503 TEMPORARY_ERROR</code>) đều <strong>tự động hoàn 100% tiền về TK Chính</strong>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Chống trừ tiền trùng</strong></td>
+                    <td>Khi gọi <code>POST /orders</code> hoặc <code>POST /rehire</code>, gửi kèm header <code>Idempotency-Key: &lt;uuid-bất-kỳ&gt;</code> để đảm bảo lỡ rớt mạng gửi lại không bao giờ bị trừ tiền 2 lần.</td>
                   </tr>
                 </tbody>
               </table>
@@ -3039,23 +3112,28 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
         </div>
 
-        <!-- PANEL 2: DUAL AUTH & INTERACTIVE HMAC-SHA256 PLAYGROUND -->
+        <!-- PANEL 2: QUICKSTART SCRIPT + COLLAPSIBLE ADVANCED HMAC PLAYGROUND -->
         <div class="tab-content-panel ${showCode ? 'active' : ''}" id="${tabPrefix}-code">
           <div class="detail-section">
             <div class="section-heading">
-              <span>🔐 Hai Chế Độ Xác Thực (Dual Auth) &amp; Công Cụ Tính Chữ Ký HMAC-SHA256</span>
-              <span class="tag-badge tag-scope">Offline Web Crypto</span>
+              <span>⚡ Đoạn Code Mẫu Chạy Ngay (Thuê Số ➔ Lặp Kiểm Tra 4–5s/Lần Tối Đa 6 Phút)</span>
+              <span class="tag-badge tag-ok">Khuyên dùng · Bearer Token</span>
             </div>
-            <div class="bento-card-box" style="margin-bottom: 10px;">
-              <div style="margin-bottom: 6px;">
-                • <strong>Mode 1 — BEARER TOKEN (Khuyên dùng khi cần tích hợp nhanh):</strong> Truyền header <code>Authorization: Bearer sf_live_...</code> (hoặc <code>X-API-Key: sf_live_...</code>).
+            <div class="code-box-wrapper">
+              <div class="code-box-header">
+                <span>Python (requests) · Thay YOUR_API_KEY bằng khóa lấy từ /api</span>
+                <button type="button" class="btn-copy-code" onclick="copyText(this.closest('.code-box-wrapper').querySelector('pre').textContent, 'Đã sao chép code mẫu Quickstart!', event, this)">📋 Sao chép Code</button>
               </div>
-              <div>
-                • <strong>Mode 2 — HMAC-SHA256 (Bảo mật cấp doanh nghiệp chống sửa gói tin &amp; Replay ±300s):</strong> Truyền đủ 4 headers <code>X-API-Key</code>, <code>X-Timestamp</code>, <code>X-Nonce</code>, <code>X-Signature</code>. Chuỗi Canonical 5 dòng <strong>chỉ lấy phần <code>url.path</code> (không kèm <code>?query_string</code>)</strong> và băm đúng mảng byte <code>raw_body</code> gửi trên mạng bằng chuỗi <code>48</code> ký tự hex <code>HMAC Secret</code>.
-              </div>
+              <pre class="code-block">${quickstartPy}</pre>
             </div>
 
-            <div class="bento-card-box">
+            <details class="adv-collapse" id="${isMobile ? 'm-hmac-details' : 'd-hmac-details'}">
+              <summary id="${isMobile ? 'm-hmac-summary' : 'd-hmac-summary'}">
+                <span>🔐 Tùy chọn nâng cao: Chữ ký bảo mật HMAC-SHA256 (Không bắt buộc)</span>
+              </summary>
+              <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 8px; line-height: 1.5;">
+                Dành riêng cho hệ thống muốn bật chế độ khóa chữ ký chống sửa gói tin (<code>HMAC</code> trong <code>/api</code>): gửi kèm 4 headers <code>X-API-Key</code>, <code>X-Timestamp</code>, <code>X-Nonce</code>, <code>X-Signature</code> (ký trên đường dẫn <code>url.path</code> không kèm <code>?query</code> bằng <code>Secret Key</code>).
+              </div>
               <div class="pg-form-grid">
                 <div class="pg-field">
                   <label for="${isMobile ? 'm-pg' : 'pg'}-method">1. HTTP Method</label>
@@ -3065,7 +3143,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                   </select>
                 </div>
                 <div class="pg-field">
-                  <label for="${isMobile ? 'm-pg' : 'pg'}-path">2. Endpoint Path (Tự động cắt bỏ ?query khi ký)</label>
+                  <label for="${isMobile ? 'm-pg' : 'pg'}-path">2. Endpoint Path (Tự cắt bỏ ?query khi ký)</label>
                   <input id="${isMobile ? 'm-pg' : 'pg'}-path" class="pg-input" value="/api/v2/sim/orders" oninput="computeHmacPlayground('${isMobile ? 'm-pg' : 'pg'}')">
                 </div>
                 <div class="pg-field">
@@ -3073,12 +3151,12 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                   <input id="${isMobile ? 'm-pg' : 'pg'}-ts" class="pg-input" value="${nowTs}" oninput="computeHmacPlayground('${isMobile ? 'm-pg' : 'pg'}')">
                 </div>
                 <div class="pg-field">
-                  <label for="${isMobile ? 'm-pg' : 'pg'}-nonce">4. X-Nonce (Duy nhất trong 300s)</label>
+                  <label for="${isMobile ? 'm-pg' : 'pg'}-nonce">4. X-Nonce (Chuỗi ngẫu nhiên duy nhất)</label>
                   <input id="${isMobile ? 'm-pg' : 'pg'}-nonce" class="pg-input" value="nonce_demo_01" oninput="computeHmacPlayground('${isMobile ? 'm-pg' : 'pg'}')">
                 </div>
                 <div class="pg-field">
-                  <label for="${isMobile ? 'm-pg' : 'pg'}-secret">5. HMAC Secret (48 ký tự hex từ /api)</label>
-                  <input id="${isMobile ? 'm-pg' : 'pg'}-secret" class="pg-input" value="4b8e2f1a9c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d" oninput="computeHmacPlayground('${isMobile ? 'm-pg' : 'pg'}')">
+                  <label for="${isMobile ? 'm-pg' : 'pg'}-secret">5. Secret Key (Sao chép từ lệnh /api)</label>
+                  <input id="${isMobile ? 'm-pg' : 'pg'}-secret" class="pg-input" value="YOUR_SECRET_KEY" oninput="computeHmacPlayground('${isMobile ? 'm-pg' : 'pg'}')">
                 </div>
                 <div class="pg-field">
                   <label for="${isMobile ? 'm-pg' : 'pg'}-body">6. Raw JSON Body (Để trống nếu là GET)</label>
@@ -3091,7 +3169,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                 <button type="button" class="baseurl-preset-btn" onclick="copyPlaygroundSignedCurl(this, '${isMobile ? 'm-pg' : 'pg'}')">📋 Copy Lệnh cURL Đã Ký</button>
               </div>
               <div class="pg-output-box" id="${isMobile ? 'm-pg' : 'pg'}-result">Đang tính chữ ký HMAC-SHA256...</div>
-            </div>
+            </details>
           </div>
         </div>
 
@@ -3108,20 +3186,20 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
         </div>
 
-        <!-- PANEL 4: RFC 9457 ERROR PLAYBOOK & RETRY POLICY -->
+        <!-- PANEL 4: ERROR PLAYBOOK & RETRY POLICY -->
         <div class="tab-content-panel ${showErr ? 'active' : ''}" id="${tabPrefix}-errors">
           <div class="detail-section">
-            <div class="section-heading">📐 Chuẩn Báo Lỗi Quốc Tế RFC 9457 &amp; Quy Tắc Xử Lý Thử Lại (Retry Policy)</div>
+            <div class="section-heading">📐 Quy Tắc Xử Lý Mã Lỗi &amp; Thử Lại (Chính Sách Retry)</div>
             <div class="bento-card-box">
               <p style="margin-bottom: 8px;">
-                Mọi phản hồi lỗi đều trả về JSON chuẩn <code>application/problem+json</code> có trường <code>ok: false</code>, <code>error_code</code> cố định, câu thông báo tiếng Việt <code>display_message</code> / <code>display_message_plain</code>, <code>request_id</code> và header <code>Retry-After</code> (khi cần chờ nhịp).
+                Khi có lỗi xảy ra, API luôn trả về JSON có <code>ok: false</code>, mã lỗi cố định <code>error_code</code>, câu thông báo tiếng Việt <code>display_message_plain</code> và header <code>Retry-After</code> (số giây nên chờ).
               </p>
               <div style="font-size: 12.2px; color: var(--text-sub); line-height: 1.6;">
                 <div style="margin-bottom: 5px;">
-                  • <strong>🔄 Nhóm Tạm Thời / Khách Quan (Được phép Retry):</strong> Khi gặp kho số tạm hết (<code>503 NO_STOCK</code>), kho bảo trì (<code>503 PACKAGE_MAINTENANCE</code>), chạm nhịp gọi (<code>429 RATE_LIMITED</code>) hoặc đầy phiên chờ đồng thời (<code>429 CONCURRENT_LIMIT</code>), tool chỉ cần đọc header <code>Retry-After</code> để chờ đúng số giây hoặc chuyển sang gói SIM khác.
+                  • <strong>🔄 Lỗi Tạm Thời (Được phép thử lại):</strong> Gặp kho tạm hết số (<code>503 NO_STOCK</code>), kho bảo trì (<code>503 PACKAGE_MAINTENANCE</code>), chạm nhịp gọi (<code>429 RATE_LIMITED</code>) hoặc đầy phiên chờ đồng thời (<code>429 CONCURRENT_LIMIT</code>) ➔ chờ theo số giây <code>Retry-After</code> hoặc đổi sang gói SIM khác.
                 </div>
                 <div>
-                  • <strong>🛑 Nhóm Tham Số / Xác Thực / Số Dư (Không tự lặp):</strong> Khi gặp lỗi sai API Key (<code>401/403</code>), thiếu số dư TK Chính (<code>402 INSUFFICIENT_BALANCE</code>) hoặc sai cú pháp dữ liệu (<code>400/422</code>), tool cần dừng vòng lặp để kiểm tra lại cấu hình hoặc nạp thêm số dư trước khi gửi tiếp.
+                  • <strong>🛑 Lỗi Cấu Hình / Số Dư (Cần dừng kiểm tra):</strong> Gặp sai API Key (<code>401/403</code>), hết số dư TK Chính (<code>402 INSUFFICIENT_BALANCE</code>) hoặc truyền sai tham số (<code>400/422</code>) ➔ dừng vòng lặp để kiểm tra lại Key hoặc nạp thêm tiền trước khi chạy tiếp.
                 </div>
               </div>
             </div>
@@ -3179,7 +3257,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
         </tr>
       `).join('');
 
-      const errorsRows = item.errors.map(er => `
+      const renderErrRow = er => `
         <tr>
           <td><code>${escapeHtml(er.code)}</code></td>
           <td><strong>HTTP ${er.status}</strong></td>
@@ -3191,7 +3269,31 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           <td>${escapeHtml(er.desc)}</td>
           <td>${escapeHtml(er.retry)}</td>
         </tr>
-      `).join('');
+      `;
+      const primaryErrs = item.errors.slice(0, 5);
+      const extraErrs = item.errors.slice(5);
+      const errorsRows = primaryErrs.map(renderErrRow).join('');
+      const extraErrorsHtml = extraErrs.length
+        ? `
+          <details class="adv-collapse">
+            <summary><span>🔎 Xem thêm ${extraErrs.length} mã lỗi phụ ít gặp khác</span></summary>
+            <div class="table-scroll-wrap">
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th>error_code</th>
+                    <th>HTTP</th>
+                    <th>Chính Sách Retry</th>
+                    <th>Nguyên nhân</th>
+                    <th>Cách xử lý trên Tool</th>
+                  </tr>
+                </thead>
+                <tbody>${extraErrs.map(renderErrRow).join('')}</tbody>
+              </table>
+            </div>
+          </details>
+        `
+        : '';
 
       const authSwitcherHtml = item.authRequired
         ? `
@@ -3266,7 +3368,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
         </div>
 
-        <!-- PANEL 3: JSON RESPONSE, FIELD TABLE & RFC 9457 ERROR SAMPLE -->
+        <!-- PANEL 3: JSON RESPONSE, FIELD TABLE & ERROR SAMPLE -->
         <div class="tab-content-panel ${showResp ? 'active' : ''}" id="${tabPrefix}-response">
           <div class="detail-section">
             <div class="section-heading">📤 Phản Hồi Minh Họa Thành Công (${item.kind === 'webhook' ? 'Payload SFAST POST Tới Webhook' : 'HTTP 200 OK / 201 Created'})</div>
@@ -3296,10 +3398,10 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
           </div>
 
           <div class="detail-section">
-            <div class="section-heading">🛡️ Mẫu Báo Lỗi Chuẩn RFC 9457 (application/problem+json)</div>
+            <div class="section-heading">🛡️ Mẫu JSON Trả Về Khi Gặp Lỗi</div>
             <div class="code-box-wrapper">
               <div class="code-box-header">
-                <span>application/problem+json</span>
+                <span>application/json (ok: false)</span>
                 <button type="button" class="btn-copy-code" onclick="copyCurrentError(this)">📋 Sao chép JSON Lỗi</button>
               </div>
               <pre class="code-block">${highlightJson(item.errorSample)}</pre>
@@ -3310,7 +3412,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
         <!-- PANEL 4: ERROR CODES & RETRY STRATEGY TABLE -->
         <div class="tab-content-panel ${showErr ? 'active' : ''}" id="${tabPrefix}-errors">
           <div class="detail-section">
-            <div class="section-heading">⚠️ Bảng Mã Lỗi &amp; Hướng Dẫn Xử Lý (Chuẩn RFC 9457)</div>
+            <div class="section-heading">⚠️ Các Mã Lỗi Thường Gặp &amp; Cách Xử Lý</div>
             <div class="table-scroll-wrap">
               <table class="mini-table">
                 <thead>
@@ -3319,12 +3421,13 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
                     <th>HTTP</th>
                     <th>Chính Sách Retry</th>
                     <th>Nguyên nhân</th>
-                    <th>Chiến lược xử lý trên Tool</th>
+                    <th>Cách xử lý trên Tool</th>
                   </tr>
                 </thead>
                 <tbody>${errorsRows}</tbody>
               </table>
             </div>
+            ${extraErrorsHtml}
           </div>
         </div>
       `;
@@ -3340,17 +3443,17 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
         const base = getBaseUrl();
         header.innerHTML = `
           <div class="inspector-title-row">
-            <span class="method-badge method-START">🚀 GETTING STARTED</span>
-            <h2>Bắt Đầu Tích Hợp SFAST Public API v2.0 &amp; Công Cụ Ký HMAC-SHA256</h2>
+            <span class="method-badge method-START">🚀 BẮT ĐẦU NHANH</span>
+            <h2>Hướng Dẫn Kết Nối API Thuê Số &amp; Nhận OTP Tự Động (3 Bước)</h2>
           </div>
           <div class="endpoint-url-bar">
             <span>Base URL: ${escapeHtml(base)}</span>
             <button type="button" class="btn-copy-code" onclick="copyCurrentEndpointUrl()">📋 Copy URL</button>
           </div>
           <div class="inspector-meta-row">
-            <span class="tag-badge tag-scope">🌐 OpenAPI 3.1.0 &amp; RFC 9457</span>
-            <span class="tag-badge tag-ok">🔄 Retry-After Chuẩn HTTP</span>
-            <span class="tag-badge tag-idem">🔑 Idempotency-Key 24h</span>
+            <span class="tag-badge tag-scope">🔑 Bearer YOUR_API_KEY</span>
+            <span class="tag-badge tag-ok">⏱ Chờ OTP tối đa 6 phút (Tự hoàn 100%)</span>
+            <span class="tag-badge tag-idem">🛡️ Chống trừ trùng Idempotency-Key</span>
           </div>
         `;
         body.innerHTML = renderGettingStartedHTML(activeDetailTab, false);
@@ -3531,7 +3634,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
     function copyCurrentError(btn) {
       const item = API_ENDPOINTS_DATA.find(e => e.id === activeEndpointId);
       if (!item) return;
-      copyText(item.errorSample, 'Đã sao chép JSON Lỗi RFC 9457!', null, btn);
+      copyText(item.errorSample, 'Đã sao chép JSON Lỗi mẫu!', null, btn);
     }
 
     // MOBILE DRAWER
