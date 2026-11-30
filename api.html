@@ -1661,7 +1661,7 @@
         routePrefix: "/api/v2/sim",
         botCommand: "/sim",
         status: "LIVE",
-        summary: "Thuê số điện thoại Shopee tự động lọc ZIN theo kho số động V1..V_max, nhận mã OTP SMS / Voice .ogg / AI Hint, tự động hoàn tiền 100% sau 6 phút và thuê lại số cũ không giới hạn số lần trong 30 phút.",
+        summary: "Thuê số điện thoại Shopee tự động lọc ZIN theo kho số động V1..V_max, nhận mã OTP SMS hoặc tải file ghi âm .ogg theo yêu cầu, tự động hoàn tiền 100% sau 6 phút và thuê lại số cũ không giới hạn số lần trong 30 phút.",
         gettingStartedFlow: [
           {
             step: "BƯỚC 1 · LẤY KEY & BẢNG GIÁ",
@@ -1673,14 +1673,14 @@
           {
             step: "BƯỚC 2 · THUÊ SỐ MỚI",
             title: "Gửi Yêu Cầu Lấy Số Điện Thoại",
-            desc: "Gọi POST /api/v2/sim/orders kèm header Authorization: Bearer YOUR_API_KEY, Idempotency-Key (UUID) và body {\"sim_version\": 1} để nhận ngay SĐT và mã order_id.",
+            desc: "Gọi POST /api/v2/sim/orders kèm Authorization: Bearer YOUR_API_KEY và body {\"sim_version\": 1} (tùy chọn kèm Idempotency-Key chống trùng) để nhận ngay SĐT, order_id và mốc hết hạn expires_at.",
             targetId: "05",
             btnLabel: "Xem #05 POST /orders ➔"
           },
           {
             step: "BƯỚC 3 · LẤY MÃ OTP (TỐI ĐA 6 PHÚT)",
             title: "Kiểm Tra OTP Mỗi 4–5s (Quá 6 Phút Tự Hoàn Tiền)",
-            desc: "Gọi lặp GET /api/v2/sim/orders/{order_id} mỗi 4–5 giây/lần trong tối đa 6 phút (hoặc nhận đẩy qua webhook_url). Quá 6 phút không có OTP, hệ thống tự động hoàn 100% tiền về TK Chính!",
+            desc: "Gọi lặp GET /api/v2/sim/orders/{order_id} mỗi 4–5 giây/lần trong tối đa 6 phút (hoặc nhận đẩy qua webhook_url). Nếu có ghi âm (has_audio: true), gọi audio_endpoint để tải file .ogg khi cần. Quá 6 phút không có OTP tự động hoàn 100% tiền!",
             targetId: "06",
             btnLabel: "Xem #06 Poll OTP ➔"
           }
@@ -1692,7 +1692,7 @@
             ["Kho SIM Chuẩn ZIN", "sim_version: 1..V_max (check_zin: true)", "✅ Tự động lọc số chưa đăng ký Shopee", "✅ Thuê lại không giới hạn khi rehire_supported: true", "Chỉ trừ TK Chính · Hết số / Lỗi tạm / Hết 6p ➔ Hoàn 100%"],
             ["Kho Lấy Lại Được", "sim_version có reclaim: true", "🔄 Cho phép thuê số tạo lại tài khoản", "✅ Theo cờ rehire_supported của gói", "Chỉ trừ TK Chính · Hết số / Lỗi tạm / Hết 6p ➔ Hoàn 100%"],
             ["Trần Kho Số Động", "max_package_version (hiện tại V1..V46+)", "⚙️ Nhà mạng cấu hình sẵn theo gói", "🔧 Gói bảo trì trả 503 PACKAGE_MAINTENANCE", "Giải phóng Idempotency-Key & cho phép đổi sang kho khác"],
-            ["Voice OTP & AI Hint", "GET /api/v2/sim/orders/{order_id}/audio", "🔊 Stream file .ogg + gợi ý ai_candidates[]", "✅ Lưu trữ suốt vòng đời đơn", "Miễn phí tải file âm thanh .ogg của đơn"]
+            ["Ghi Âm Theo Yêu Cầu", "GET /api/v2/sim/orders/{order_id}/audio", "🔊 Tải .ogg sạch metadata khi cần + tùy chọn ?decode_ai=1", "✅ Lưu trữ suốt vòng đời đơn", "Poll phản hồi tức thì · Tải file .ogg miễn phí khi cần"]
           ]
         }
       }
@@ -1738,15 +1738,13 @@
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/ip_rate_limited",
-  "title": "Quá nhiều yêu cầu từ cùng địa chỉ IP",
   "status": 429,
   "error_code": "IP_RATE_LIMITED",
-  "detail": "⏳ Địa chỉ IP của Sếp đang gửi yêu cầu quá nhanh. Vui lòng chờ 5s rồi thử lại nhé ạ!",
-  "display_message": "⏳ Địa chỉ IP của Sếp đang gửi yêu cầu quá nhanh. Vui lòng chờ 5s rồi thử lại nhé ạ!",
-  "display_message_plain": "⏳ Địa chỉ IP của Sếp đang gửi yêu cầu quá nhanh. Vui lòng chờ 5s rồi thử lại nhé ạ!",
-  "request_id": "req_9f8a7b6c5d4e",
-  "instance": "/health"
+  "title": "Quá nhiều yêu cầu từ cùng địa chỉ IP",
+  "message": "Địa chỉ IP đang gửi yêu cầu quá nhanh. Vui lòng chờ 5s rồi thử lại.",
+  "detail": "Địa chỉ IP đang gửi yêu cầu quá nhanh. Vui lòng chờ 5s rồi thử lại.",
+  "retry_after": 5,
+  "request_id": "req_9f8a7b6c5d4e"
 }`,
         fields: [
           { name: "ok / status", type: "boolean / string", desc: "true & 'healthy' khi tiến trình API Server sẵn sàng phục vụ." },
@@ -1793,15 +1791,12 @@
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/invalid_api_key",
-  "title": "API Key không tồn tại hoặc đã được xoay mới",
   "status": 401,
   "error_code": "INVALID_API_KEY",
-  "detail": "❌ API Key không hợp lệ hoặc đã được xoay sang mã mới. Sếp kiểm tra lại trong \`/api\` nhé ạ!",
-  "display_message": "❌ API Key không hợp lệ hoặc đã được xoay sang mã mới. Sếp kiểm tra lại trong \`/api\` nhé ạ!",
-  "display_message_plain": "❌ API Key không hợp lệ hoặc đã được xoay sang mã mới. Sếp kiểm tra lại trong /api nhé ạ!",
-  "request_id": "req_1a2b3c4d5e6f",
-  "instance": "/api/v2/sim/account/balance"
+  "title": "API Key không hợp lệ",
+  "message": "API Key không hợp lệ hoặc đã bị thu hồi. Vui lòng kiểm tra lại khóa kết nối.",
+  "detail": "API Key không hợp lệ hoặc đã bị thu hồi. Vui lòng kiểm tra lại khóa kết nối.",
+  "request_id": "req_1a2b3c4d5e6f"
 }`,
         fields: [
           { name: "tg_id / username", type: "integer / string", desc: "ID Telegram và username tài khoản sở hữu API Key." },
@@ -1810,7 +1805,7 @@
         ],
         errors: [
           { code: "MISSING_API_KEY", status: 401, retryable: false, desc: "Chưa truyền header Authorization hoặc X-API-Key.", retry: "Bổ sung API Key trước khi gọi lại." },
-          { code: "INVALID_API_KEY", status: 401, retryable: false, desc: "Sai API Key hoặc Key đã được xoay sang mã mới.", retry: "Dừng lặp! Kiểm tra lại Key mới nhất trong /api." },
+          { code: "INVALID_API_KEY", status: 401, retryable: false, desc: "Sai API Key hoặc Key đã bị thu hồi/xoay mới.", retry: "Dừng lặp! Kiểm tra lại Key mới nhất trong /api." },
           { code: "API_KEY_REVOKED", status: 403, retryable: false, desc: "API Key đã bị thu hồi.", retry: "Vào /api trên Bot để tạo Key mới." },
           { code: "USER_BANNED", status: 403, retryable: false, desc: "Tài khoản Telegram gắn với Key đang bị khóa.", retry: "Liên hệ Admin hỗ trợ." },
           { code: "API_ADMIN_TESTING_ONLY", status: 403, retryable: false, desc: "Cổng Public API đang ở chế độ thử nghiệm nội bộ dành riêng cho Admin.", retry: "Chờ thông báo mở chính thức." },
@@ -1880,15 +1875,13 @@
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/maintenance",
-  "title": "Dịch vụ đang tạm bảo trì",
   "status": 503,
   "error_code": "MAINTENANCE",
-  "detail": "🔧 THÔNG BÁO BẢO TRÌ\\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\\n\\nDạ Sếp, tính năng Thuê SĐT Shopee đang tạm bảo trì.\\n\\nEm sẽ hoàn tất sớm nhất có thể, Sếp vui lòng quay lại sau nhé ạ! 🙏",
-  "display_message": "🔧 THÔNG BÁO BẢO TRÌ\\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\\n\\nDạ Sếp, tính năng Thuê SĐT Shopee đang tạm bảo trì.\\n\\nEm sẽ hoàn tất sớm nhất có thể, Sếp vui lòng quay lại sau nhé ạ! 🙏",
-  "display_message_plain": "🔧 THÔNG BÁO BẢO TRÌ\\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\\n\\nDạ Sếp, tính năng Thuê SĐT Shopee đang tạm bảo trì.\\n\\nEm sẽ hoàn tất sớm nhất có thể, Sếp vui lòng quay lại sau nhé ạ! 🙏",
-  "request_id": "req_7c8d9e0f1a2b",
-  "instance": "/api/v2/sim/packages"
+  "title": "Dịch vụ đang tạm bảo trì",
+  "message": "Dịch vụ Thuê SĐT Shopee đang tạm bảo trì. Vui lòng thử lại sau 60 giây.",
+  "detail": "Dịch vụ Thuê SĐT Shopee đang tạm bảo trì. Vui lòng thử lại sau 60 giây.",
+  "retry_after": 60,
+  "request_id": "req_7c8d9e0f1a2b"
 }`,
         fields: [
           { name: "max_package_version", type: "integer", desc: "Trần kho số tối đa hiện tại trên hệ thống (V_max, tự động mở rộng theo cấu hình Admin)." },
@@ -1940,21 +1933,17 @@
       "version_code": "V1",
       "package_name": "Gói V1 - Kho Chính ZIN"
     }
-  ],
-  "display_message": "📊 <b>TOP KHO SỐ ĐANG NHẬN OTP</b>\\n⏱ 30 phút gần nhất · 24/11 08:00\\n1. Gói V1 - Kho Chính ZIN",
-  "display_message_plain": "📊 TOP KHO SỐ ĐANG NHẬN OTP\\n⏱ 30 phút gần nhất · 24/11 08:00\\n1. Gói V1 - Kho Chính ZIN"
+  ]
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/rate_limited",
-  "title": "Vượt quá giới hạn tần suất gọi API",
   "status": 429,
   "error_code": "RATE_LIMITED",
-  "detail": "⏳ Sếp thao tác gọi API quá nhanh. Vui lòng chờ 2s rồi thử lại nhé ạ!",
-  "display_message": "⏳ Sếp thao tác gọi API quá nhanh. Vui lòng chờ 2s rồi thử lại nhé ạ!",
-  "display_message_plain": "⏳ Sếp thao tác gọi API quá nhanh. Vui lòng chờ 2s rồi thử lại nhé ạ!",
-  "request_id": "req_3a2b1c0d9e8f",
-  "instance": "/api/v2/sim/otp-status"
+  "title": "Vượt quá giới hạn tần suất gọi API",
+  "message": "Tần suất gọi API vượt quá giới hạn cho phép. Vui lòng chờ 2s rồi thử lại.",
+  "detail": "Tần suất gọi API vượt quá giới hạn cho phép. Vui lòng chờ 2s rồi thử lại.",
+  "retry_after": 2,
+  "request_id": "req_3a2b1c0d9e8f"
 }`,
         fields: [
           { name: "lookback_minutes", type: "integer", desc: "Số phút thống kê thực tế đã áp dụng (mặc định 10 phút)." },
@@ -1981,15 +1970,15 @@
         authRequired: true,
         idempotency: true,
         rateCost: "Trừ theo giá gói SIM (Có OTP mới tính tiền)",
-        summary: "Thuê 1 số điện thoại mới từ kho số sim_version (1..V_max, tự động lọc số ZIN nếu gói có check_zin=true, nhà mạng đã được Admin cấu hình sẵn theo gói). Bắt buộc truyền header Idempotency-Key và hỗ trợ đăng ký nhận đẩy OTP tự động qua webhook_url.",
+        summary: "Thuê 1 số điện thoại mới từ kho số sim_version (1..V_max, tự động lọc số ZIN nếu gói có check_zin=true, nhà mạng do Admin cấu hình sẵn theo gói). Hỗ trợ chạy đa luồng theo hạng API, tùy chọn truyền Idempotency-Key chống trừ trùng khi rớt mạng và nhận đẩy OTP tự động qua webhook_url.",
         usageRules: [
-          "Bắt buộc gửi kèm header Idempotency-Key (UUID dài 8..128 ký tự). Gửi lặp cùng key nhưng khác body sẽ trả lỗi 422 IDEMPOTENCY_PAYLOAD_MISMATCH.",
+          "Hỗ trợ tùy chọn header Idempotency-Key (8..128 ký tự): nếu bỏ trống vẫn tạo đơn bình thường; nếu gửi kèm sẽ khóa chống trừ trùng 24h (gửi lặp cùng key nhưng khác body trả 422 IDEMPOTENCY_PAYLOAD_MISMATCH).",
           "Body JSON chỉ chấp nhận đúng 2 trường: sim_version và webhook_url (không truyền network; truyền thêm trường lạ sẽ bị từ chối 422 VALIDATION_ERROR).",
-          "Nếu kho số trong dải 1..V_max đang tạm tắt hoặc bảo trì sẽ trả 503 PACKAGE_MAINTENANCE; nếu tạm hết số trả 503 NO_STOCK (đã hoàn tiền 100% về TK Chính).",
-          "Khuyến nghị truyền webhook_url để nhận đẩy OTP tự động ngay khi mã về và tôn trọng header Retry-After khi kho số tạm hết hoặc khi hệ thống bật nhịp nghỉ bảo vệ do nhiều phiên liên tiếp chưa phát sinh mã OTP."
+          "Nếu kho số trong dải 1..V_max đang tạm tắt hoặc bảo trì sẽ trả 503 PACKAGE_MAINTENANCE; nếu tạm hết số trả 503 NO_STOCK (đã tự động hoàn tiền 100% về TK Chính).",
+          "Sử dụng trường expires_at (Unix timestamp giây) hoặc remaining_seconds để canh thời hạn 6 phút trên mọi múi giờ VPS, và tôn trọng header Retry-After khi gặp 429/503."
         ],
         params: [
-          { loc: "Header", name: "Idempotency-Key", type: "string (8..128 ký tự)", req: "Bắt buộc", desc: "UUID duy nhất cho mỗi lần tạo đơn (VD: idem_550e8400_e29b_41d4_a716). Gửi lại cùng key + cùng body trong 24h sẽ trả lại đúng kết quả cũ mà không trừ tiền 2 lần." },
+          { loc: "Header", name: "Idempotency-Key", type: "string (8..128 ký tự)", req: "Tùy chọn (Khuyên dùng)", desc: "UUID duy nhất cho mỗi lần tạo đơn (VD: idem_550e8400_e29b_41d4_a716). Nếu truyền kèm, gửi lại cùng key + cùng body trong 24h sẽ trả lại đúng kết quả cũ mà không trừ tiền 2 lần." },
           { loc: "Body JSON", name: "sim_version", type: "integer (1..V_max)", req: "Bắt buộc", desc: "Phiên bản kho số muốn thuê (lấy từ GET /api/v2/sim/packages, hiện tại V1..V46+)." },
           { loc: "Body JSON", name: "webhook_url", type: "string (HTTPS/HTTP)", req: "Tùy chọn", desc: "URL công khai trên server của Sếp để nhận POST đẩy OTP tự động (không được trỏ localhost hoặc IP nội bộ)." }
         ],
@@ -2005,58 +1994,54 @@
   "price": 3100,
   "wallet_used": "TK Chính",
   "is_reclaim": false,
+  "otp_source": null,
   "otp_code": null,
   "all_otps": [],
-  "has_multi_otp": false,
   "sms_content": null,
   "has_audio": false,
   "audio_endpoint": null,
   "ai_candidates": [],
-  "ai_hint_message": null,
   "rehire_supported": true,
   "rehire_window_seconds": 1800,
   "refunded": null,
-  "charge_message": "⚡ *Đang tìm số điện thoại cho Gói V1 - Kho Chính ZIN...*\\n\\n💰 Đã trừ: \`3,100 VNĐ\` từ TK Chính\\n⏳ Em sẽ báo ngay khi tìm được số!",
-  "refund_message": null,
-  "created_at": "2026-11-23 10:00:00",
+  "expires_at": 1796006760,
+  "remaining_seconds": 360,
+  "poll_interval_seconds": 4,
+  "created_at": "2026-11-30 10:00:00",
   "resolved_at": null,
-  "display_message": "📱 *SỐ ĐIỆN THOẠI (Gói V1)*\\n\\n🔢 SĐT: \`0987654321\`\\n\\n⏳ Em đang lắng nghe mã OTP Shopee về số này.\\nSếp vui lòng dùng số trên để đăng nhập/đăng ký trong vòng *6 phút*.\\n\\n💡 Mẹo: Nếu quá 60s mà chưa có mã → Sếp thử bấm *Gửi lại* trên Shopee nhé!",
-  "display_message_plain": "📱 SỐ ĐIỆN THOẠI (Gói V1) 🔢 SĐT: 0987654321 ⏳ Em đang lắng nghe mã OTP Shopee về số này. Sếp vui lòng dùng số trên để đăng nhập/đăng ký trong vòng 6 phút. 💡 Mẹo: Nếu quá 60s mà chưa có mã → Sếp thử bấm Gửi lại trên Shopee nhé!"
+  "message": "Đã cấp số 0987654321 (Gói V1). Đang chờ mã OTP (tối đa 360s)."
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/no_stock",
-  "title": "Gói SIM tạm thời hết số hoặc nguồn đang bận",
   "status": 503,
   "error_code": "NO_STOCK",
-  "detail": "📭 *Gói V1 hiện tạm hết số!*\\n\\nNguồn số cho gói V1 đang tạm thời không có sẵn. Sếp thử chọn gói khác hoặc thử lại sau ít phút nhé!\\n\\n♻️ Thất bại: Em đã hoàn lại 3,100 VNĐ vào TK Chính.\\n💰 TK Chính: 250,000 VNĐ",
-  "display_message": "📭 *Gói V1 hiện tạm hết số!*\\n\\nNguồn số cho gói V1 đang tạm thời không có sẵn. Sếp thử chọn gói khác hoặc thử lại sau ít phút nhé!\\n\\n♻️ Thất bại: Em đã hoàn lại 3,100 VNĐ vào TK Chính.\\n💰 TK Chính: 250,000 VNĐ",
-  "display_message_plain": "📭 Gói V1 hiện tạm hết số! Nguồn số cho gói V1 đang tạm thời không có sẵn. Sếp thử chọn gói khác hoặc thử lại sau ít phút nhé! ♻️ Thất bại: Em đã hoàn lại 3,100 VNĐ vào TK Chính. 💰 TK Chính: 250,000 VNĐ",
+  "title": "Gói SIM tạm thời hết số",
+  "message": "Kho số V1 hiện tạm hết số. Vui lòng chọn kho khác hoặc thử lại sau ít giây. Đã tự động hoàn 3,100 VNĐ về TK Chính.",
+  "detail": "Kho số V1 hiện tạm hết số. Vui lòng chọn kho khác hoặc thử lại sau ít giây. Đã tự động hoàn 3,100 VNĐ về TK Chính.",
+  "retry_after": 10,
   "request_id": "req_5a4b3c2d1e0f",
-  "instance": "/api/v2/sim/orders",
   "order_id": "SIM-2311-849200",
   "sim_version": 1,
   "refunded": true,
   "balance": 250000
 }`,
         fields: [
-          { name: "order_id", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) dùng để poll OTP, thuê lại số cũ hoặc tải file ghi âm." },
-          { name: "phone", type: "string", desc: "Số điện thoại đã qua kiểm tra ZIN (nếu gói Check Zin) sẵn sàng nhập vào Shopee." },
-          { name: "wallet_used / charge_message", type: "string", desc: "Ví thanh toán của đơn ('TK Chính') và thông báo trừ tiền đồng bộ Bot Telegram." },
-          { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." }
+          { name: "order_id / phone", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) và số điện thoại đã cấp sẵn sàng nhập vào Shopee." },
+          { name: "expires_at / remaining_seconds / poll_interval_seconds", type: "integer", desc: "Mốc hết hạn Unix timestamp (giây, không phụ thuộc múi giờ máy chủ), số giây còn lại (360s) và nhịp poll khuyến nghị (4s)." },
+          { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." },
+          { name: "wallet_used / message", type: "string", desc: "Ví thanh toán ('TK Chính') và thông báo trạng thái 1 dòng thuần văn bản." }
         ],
         errors: [
           { code: "NO_STOCK", status: 503, retryable: true, desc: "Kho số của gói đang tạm hết số (đã tự động hoàn tiền 100%).", retry: "Chờ 10 giây hoặc đổi sang sim_version khác trong /otp-status." },
-          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
-          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
-          { code: "CONCURRENT_LIMIT", status: 429, retryable: true, desc: "Đầy số phiên thuê SIM đang chờ OTP đồng thời của tài khoản.", retry: "Chờ các số hiện tại hoàn tất rồi thử lại." },
-          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu tạo đơn quá nhanh hoặc tạm nghỉ bảo vệ kho số do nhiều phiên liên tiếp hết giờ mà chưa phát sinh mã OTP (chưa trừ tiền ví).", retry: "Đọc header Retry-After, kiểm tra lại luồng gửi mã trên ứng dụng đích rồi gọi lại." },
-          { code: "TOKEN_INFLIGHT_LIMIT", status: 429, retryable: true, desc: "Đang có yêu cầu tìm số khác chạy song song trên cùng Token.", retry: "Chờ yêu cầu tìm số trước trả kết quả rồi gọi tiếp." },
-          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Chờ 5 giây rồi gọi lại." },
-          { code: "SERVICE_WARMING_UP", status: 503, retryable: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Chờ 3–5 giây rồi gọi lại." },
           { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Số dư TK Chính không đủ thanh toán giá gói SIM.", retry: "Dừng gọi ngay và nạp thêm số dư TK Chính trước khi tiếp tục." },
-          { code: "MISSING_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Thiếu header Idempotency-Key.", retry: "Bổ sung UUID vào header Idempotency-Key trước khi gọi lại." },
-          { code: "INVALID_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Độ dài Idempotency-Key nằm ngoài khoảng 8..128 ký tự.", retry: "Truyền UUID hợp lệ từ 8 đến 128 ký tự." },
+          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
+          { code: "CONCURRENT_LIMIT", status: 429, retryable: true, desc: "Tài khoản đang đạt giới hạn số phiên thuê SIM chờ OTP đồng thời.", retry: "Đợi các đơn hiện tại hoàn tất rồi thử lại." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu tạo đơn quá nhanh hoặc tạm nghỉ bảo vệ kho số do nhiều phiên liên tiếp hết giờ chưa phát sinh mã OTP.", retry: "Đọc header Retry-After, kiểm tra lại luồng gửi mã trên ứng dụng đích rồi gọi lại." },
+          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "Có lỗi tạm thời xảy ra (đã tự động hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "TOKEN_INFLIGHT_LIMIT", status: 429, retryable: true, desc: "Đang có yêu cầu tìm số khác chạy song song trên cùng tài khoản.", retry: "Chờ yêu cầu tìm số trước trả kết quả rồi gọi tiếp." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "SERVICE_WARMING_UP", status: 503, retryable: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "INVALID_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Có truyền header Idempotency-Key nhưng độ dài nằm ngoài khoảng 8..128 ký tự.", retry: "Truyền chuỗi khóa hợp lệ từ 8 đến 128 ký tự hoặc bỏ trống header." },
           { code: "IDEMPOTENCY_IN_FLIGHT", status: 409, retryable: false, desc: "Request với cùng Idempotency-Key đang được xử lý.", retry: "Chờ request đầu tiên hoàn tất, không bắn chồng cùng key." },
           { code: "IDEMPOTENCY_PAYLOAD_MISMATCH", status: 422, retryable: false, desc: "Dùng lại Idempotency-Key cũ nhưng gửi body JSON khác.", retry: "Tạo UUID Idempotency-Key mới cho mỗi đơn mới." },
           { code: "INVALID_VERSION", status: 404, retryable: false, desc: "Mã sim_version nằm ngoài trần kho số V1..V_max của hệ thống.", retry: "Gọi GET /api/v2/sim/packages để lấy danh sách sim_version hợp lệ." },
@@ -2081,13 +2066,14 @@
         authRequired: true,
         idempotency: false,
         rateCost: "Gọi mỗi 4–5s/lần (tối đa 6 phút)",
-        summary: "Kiểm tra trạng thái đơn thuê SIM theo thời gian thực. Tự động bóc tách mã OTP chính (otp_code), danh sách đa mã (all_otps[], has_multi_otp), nội dung SMS sạch (sms_content), file ghi âm cuộc gọi (.ogg) kèm gợi ý nhận diện giọng nói AI (ai_candidates khi là Voice OTP không có SMS text). Nếu kho báo hết hạn sớm hoặc quá 6 phút sẽ tự động hoàn tiền và trả về TIMEOUT.",
+        summary: "Kiểm tra trạng thái đơn thuê SIM theo thời gian thực. Trả về kênh nhận mã (otp_source: 'sms' | 'voice' | null), mã OTP chính (otp_code), danh sách đa mã (all_otps[]), cờ có ghi âm cuộc gọi (has_audio, audio_endpoint) và bộ đếm thời gian (expires_at, remaining_seconds, poll_interval_seconds). Mặc định không tải file ghi âm ngầm giúp phản hồi tức thì dưới 5ms.",
         usageRules: [
-          "Kiểm tra lặp lại mỗi 4–5 giây/lần trong tối đa 6 phút (360 giây) cho đến khi order_status là SUCCESS (có mã OTP) hoặc TIMEOUT (quá 6 phút không có OTP — hệ thống tự động hoàn 100% tiền về TK Chính).",
-          "Khi đơn nhận Voice OTP (has_audio: true) mà không có mã SMS văn bản, hệ thống tự chạy AI nhận diện giọng nói trả về trong ai_candidates[] và ai_hint_message."
+          "Kiểm tra lặp lại mỗi 4–5 giây/lần (theo poll_interval_seconds và header Retry-After: 4) trong tối đa 6 phút (360s) cho đến khi order_status là SUCCESS hoặc TIMEOUT (quá 6 phút tự động hoàn 100% tiền về TK Chính).",
+          "Khi đơn nhận cuộc gọi OTP (otp_source: 'voice', has_audio: true): hệ thống trả kết quả ngay lập tức; khi khách cần nghe hoặc xử lý âm thanh, gọi tiếp GET audio_endpoint để tải file .ogg (hoặc truyền ?decode_ai=1 nếu muốn nhờ AI đọc thử sang ai_candidates[])."
         ],
         params: [
-          { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn thuê SIM trả về từ POST /orders (VD: SIM-2311-849201)." }
+          { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn thuê SIM trả về từ POST /orders (VD: SIM-2311-849201)." },
+          { loc: "Query", name: "decode_ai", type: "boolean (0 | 1)", req: "Tùy chọn", desc: "Mặc định false (phản hồi < 5ms). Truyền decode_ai=1 nếu muốn hệ thống giải mã giọng nói AI trả về trong ai_candidates[] cho đơn Voice OTP chưa có mã số văn bản." }
         ],
         billingNote: "Gọi cách nhau 4–5 giây/lần. Nếu đơn chuyển sang TIMEOUT (quá 6 phút), tiền đã tự động hoàn 100% về TK Chính (refunded: true).",
         requestBodySample: null,
@@ -2101,44 +2087,43 @@
   "price": 3100,
   "wallet_used": "TK Chính",
   "is_reclaim": false,
+  "otp_source": "sms",
   "otp_code": "482910",
   "all_otps": ["482910"],
-  "has_multi_otp": false,
   "sms_content": null,
   "has_audio": false,
   "audio_endpoint": null,
   "ai_candidates": [],
-  "ai_hint_message": null,
   "rehire_supported": true,
   "rehire_window_seconds": 1800,
   "refunded": null,
-  "charge_message": null,
-  "refund_message": null,
-  "created_at": "2026-11-23 10:00:00",
-  "resolved_at": "2026-11-23 10:00:28",
-  "display_message": "✅ *XÁC THỰC THÀNH CÔNG*\\n\\n📞 SĐT: \`0987654321\`\\n🔑 OTP: \`482910\`\\n🧾 Mã giao dịch: \`SIM-2311-849201\`",
-  "display_message_plain": "✅ XÁC THỰC THÀNH CÔNG 📞 SĐT: 0987654321 🔑 OTP: 482910 🧾 Mã giao dịch: SIM-2311-849201"
+  "expires_at": null,
+  "remaining_seconds": 0,
+  "poll_interval_seconds": 0,
+  "created_at": "2026-11-30 10:00:00",
+  "resolved_at": "2026-11-30 10:00:28",
+  "message": "Đã nhận mã OTP: 482910."
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/order_not_found",
-  "title": "Không tìm thấy đơn thuê SIM",
   "status": 404,
   "error_code": "ORDER_NOT_FOUND",
-  "detail": "❌ Không tìm thấy đơn thuê SIM mã \`SIM-2311-999999\` thuộc tài khoản của Sếp.",
-  "display_message": "❌ Không tìm thấy đơn thuê SIM mã \`SIM-2311-999999\` thuộc tài khoản của Sếp.",
-  "display_message_plain": "❌ Không tìm thấy đơn thuê SIM mã SIM-2311-999999 thuộc tài khoản của Sếp.",
-  "request_id": "req_4e5f6a7b8c9d",
-  "instance": "/api/v2/sim/orders/SIM-2311-999999"
+  "title": "Không tìm thấy đơn thuê SIM",
+  "message": "Không tìm thấy đơn thuê SIM mã SIM-2311-999999 thuộc tài khoản này.",
+  "detail": "Không tìm thấy đơn thuê SIM mã SIM-2311-999999 thuộc tài khoản này.",
+  "request_id": "req_4e5f6a7b8c9d"
 }`,
         fields: [
-          { name: "order_status", type: "string", desc: "PENDING (Đang chờ OTP) | SUCCESS (Đã có OTP) | TIMEOUT (Quá 6p, đã hoàn tiền 100%) | CLOSED (Đã đóng & hoàn tiền)." },
-          { name: "otp_code / all_otps / has_multi_otp", type: "string | null / array / boolean", desc: "Mã OTP chính, danh sách toàn bộ mã OTP tách được từ SMS / CallText và cờ báo đa mã." },
-          { name: "has_audio / audio_endpoint", type: "boolean / string | null", desc: "Khi has_audio=true (Voice OTP), gọi tiếp GET audio_endpoint để tải file âm thanh .ogg." },
-          { name: "ai_candidates / ai_hint_message", type: "array[string] / string | null", desc: "Khi đơn là Voice OTP (has_audio=true) và không có mã text, AI tự động gợi ý tối đa 3 mã 6 số kèm thông báo nhắc nghe lại file ghi âm." }
+          { name: "order_status", type: "string", desc: "PENDING (Đang chờ OTP, kèm header Retry-After: 4) | SUCCESS (Đã có OTP) | TIMEOUT (Quá 6p, đã hoàn tiền 100%) | CLOSED (Đã đóng & hoàn tiền)." },
+          { name: "otp_source", type: "string | null", desc: "'sms' (tin nhắn văn bản), 'voice' (cuộc gọi ghi âm), hoặc null khi chưa có OTP." },
+          { name: "otp_code / all_otps", type: "string | null / array[string]", desc: "Mã OTP chính và danh sách toàn bộ mã OTP tách được (kiểm tra all_otps.length > 1 nếu có đa mã)." },
+          { name: "has_audio / audio_endpoint / ai_candidates", type: "boolean / string | null / array", desc: "Khi has_audio=true, gọi GET audio_endpoint để tải file .ogg theo yêu cầu (tùy chọn truyền ?decode_ai=1 để lấy gợi ý ai_candidates[])." },
+          { name: "expires_at / remaining_seconds / poll_interval_seconds", type: "integer | null / integer / integer", desc: "Mốc hết hạn Unix giây, số giây chờ OTP còn lại khi PENDING và nhịp poll khuyến nghị (4s)." },
+          { name: "refunded / message", type: "boolean | null / string", desc: "true khi đơn hết giờ/đóng đã hoàn tiền 100%; message là thông báo kết quả 1 dòng thuần văn bản." }
         ],
         errors: [
-          { code: "ORDER_NOT_FOUND", status: 404, retryable: false, desc: "Mã order_id không tồn tại hoặc thuộc về tài khoản khác.", retry: "Kiểm tra lại đúng order_id trả về từ POST /orders." }
+          { code: "ORDER_NOT_FOUND", status: 404, retryable: false, desc: "Mã order_id không tồn tại hoặc thuộc về tài khoản khác.", retry: "Kiểm tra lại đúng order_id trả về từ POST /orders." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Poll quá dày vượt nhịp cho phép.", retry: "Giữ nhịp kiểm tra mỗi 4–5 giây/lần theo poll_interval_seconds." }
         ]
       },
       {
@@ -2156,14 +2141,14 @@
         authRequired: true,
         idempotency: true,
         rateCost: "Trừ theo giá gói SIM hiện tại",
-        summary: "Thuê lại đúng số điện thoại của đơn cũ (đã SUCCESS, thuộc kho có rehire_supported=true) bao nhiêu lần tùy thích trong cửa sổ 30 phút (1800 giây tính từ lần nhận OTP gần nhất). Hệ thống tự động tra cứu phiên SUCCESS mới nhất của số điện thoại đó và chặn gọi trùng khi đang có phiên chờ OTP. Bắt buộc gửi kèm header Idempotency-Key mới.",
+        summary: "Thuê lại đúng số điện thoại của đơn cũ (đã SUCCESS, thuộc kho có rehire_supported=true) bao nhiêu lần tùy thích trong cửa sổ 30 phút (1800 giây tính từ lần nhận OTP gần nhất). Hệ thống tự động tra cứu phiên SUCCESS mới nhất của số điện thoại đó, chặn gọi trùng khi đang có phiên chờ OTP và hỗ trợ tùy chọn header Idempotency-Key.",
         usageRules: [
           "Chỉ gọi trên đơn đã có order_status: 'SUCCESS' và rehire_supported: true trong vòng 1800 giây tính từ lần nhận OTP gần nhất (có thể gọi nối tiếp trên order_id mới hoặc gọi lặp lại trên order_id gốc bao nhiêu lần tùy thích sau khi phiên trước đã hoàn tất).",
           "Khi thành công (201 Created), API sinh ra một mã order_id MỚI — dùng mã order_id mới này để poll GET /api/v2/sim/orders/{new_order_id}."
         ],
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn gốc đã nhận OTP trước đó (VD: SIM-2311-849201)." },
-          { loc: "Header", name: "Idempotency-Key", type: "string (8..128 ký tự)", req: "Bắt buộc", desc: "UUID duy nhất mới cho lượt thuê lại này." },
+          { loc: "Header", name: "Idempotency-Key", type: "string (8..128 ký tự)", req: "Tùy chọn (Khuyên dùng)", desc: "UUID duy nhất mới cho lượt thuê lại này để chống trừ trùng khi gửi lặp do nghẽn mạng." },
           { loc: "Body JSON", name: "webhook_url", type: "string", req: "Tùy chọn", desc: "URL nhận Webhook đẩy OTP cho đơn thuê lại (nếu để trống sẽ kế thừa từ đơn gốc)." }
         ],
         billingNote: "Chỉ thanh toán bằng TK Chính theo giá gói tại thời điểm thuê lại. Nếu số cũ đang bận hoặc không thể kích hoạt lại ➔ Tự động hoàn trả 100% về TK Chính ngay lập tức.",
@@ -2178,46 +2163,42 @@
   "price": 3100,
   "wallet_used": "TK Chính",
   "is_reclaim": false,
+  "otp_source": null,
   "otp_code": null,
   "all_otps": [],
-  "has_multi_otp": false,
   "sms_content": null,
   "has_audio": false,
   "audio_endpoint": null,
   "ai_candidates": [],
-  "ai_hint_message": null,
   "rehire_supported": true,
   "rehire_window_seconds": 1800,
   "refunded": null,
-  "charge_message": "⚡ *Thuê lại số 0987654321 — đang chờ OTP...*\\n\\n💰 Đã trừ: \`3,100 VNĐ\` từ TK Chính\\n⏳ Em sẽ báo ngay khi có mã OTP!",
-  "refund_message": null,
-  "created_at": "2026-11-23 10:05:00",
+  "expires_at": 1796007060,
+  "remaining_seconds": 360,
+  "poll_interval_seconds": 4,
+  "created_at": "2026-11-30 10:05:00",
   "resolved_at": null,
-  "display_message": "⚡ *Thuê lại số 0987654321 — đang chờ OTP...*\\n\\n💰 Đã trừ: \`3,100 VNĐ\` từ TK Chính\\n⏳ Em sẽ báo ngay khi có mã OTP!",
-  "display_message_plain": "⚡ Thuê lại số 0987654321 — đang chờ OTP... 💰 Đã trừ: 3,100 VNĐ từ TK Chính ⏳ Em sẽ báo ngay khi có mã OTP!"
+  "message": "Đã thuê lại số 0987654321 (Gói V1). Đang chờ mã OTP mới (tối đa 360s)."
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/rehire_expired",
-  "title": "Không thể thuê lại số này",
   "status": 410,
   "error_code": "REHIRE_EXPIRED",
-  "detail": "⏰ Đã quá thời gian nên không thể thuê lại số này, sếp thuê số mới nhé ạ",
-  "display_message": "⏰ Đã quá thời gian nên không thể thuê lại số này, sếp thuê số mới nhé ạ",
-  "display_message_plain": "⏰ Đã quá thời gian nên không thể thuê lại số này, sếp thuê số mới nhé ạ",
-  "request_id": "req_2c3d4e5f6a7b",
-  "instance": "/api/v2/sim/orders/SIM-2311-849201/rehire"
+  "title": "Không thể thuê lại số này",
+  "message": "Đã quá thời hạn 30 phút nên không thể thuê lại số này. Vui lòng tạo đơn thuê số mới.",
+  "detail": "Đã quá thời hạn 30 phút nên không thể thuê lại số này. Vui lòng tạo đơn thuê số mới.",
+  "request_id": "req_2c3d4e5f6a7b"
 }`,
         fields: [
           { name: "order_id", type: "string", desc: "Mã đơn MỚI sinh ra cho lượt thuê lại (dùng mã mới này để poll GET /orders/{order_id})." },
-          { name: "phone / wallet_used", type: "string", desc: "Số điện thoại cũ được kích hoạt lại và ví đã thanh toán ('TK Chính')." }
+          { name: "phone / wallet_used / expires_at", type: "string / string / integer", desc: "Số điện thoại cũ được kích hoạt lại, ví đã thanh toán ('TK Chính') và mốc hết hạn Unix giây của phiên mới." }
         ],
         errors: [
           { code: "REHIRE_IN_PROGRESS", status: 409, retryable: true, desc: "Số điện thoại này đang có một phiên chờ OTP khác đang hoạt động.", retry: "Đợi phiên hiện tại hoàn tất rồi mới thuê lại tiếp." },
-          { code: "REHIRE_COOLDOWN", status: 429, retryable: true, desc: "Số vừa mới nhận OTP xong, hệ thống đang giải phóng phiên cũ (đã hoàn tiền 100%).", retry: "Chờ 15–30 giây rồi gọi lại." },
+          { code: "REHIRE_COOLDOWN", status: 429, retryable: true, desc: "Số vừa mới nhận OTP xong, hệ thống đang giải phóng phiên cũ (đã hoàn tiền 100%).", retry: "Chờ 15 giây theo Retry-After rồi gọi lại." },
           { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu thuê lại quá nhanh vượt nhịp bảo vệ (chưa trừ tiền ví).", retry: "Đọc header Retry-After rồi gọi lại." },
           { code: "REHIRE_EXPIRED", status: 410, retryable: false, desc: "Đã quá cửa sổ 30 phút (1800 giây) hoặc số không còn khả dụng để thuê lại.", retry: "Dừng gọi thuê lại trên số này và tạo đơn thuê số mới qua POST /orders." },
-          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "⚠️ Có lỗi xảy ra, sếp vui lòng thử lại nhé ạ (đã hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "Có lỗi tạm thời xảy ra (đã tự động hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
           { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số của gói hiện đang tạm bảo trì.", retry: "Chờ kho mở lại hoặc thuê số ở gói khác." },
           { code: "REHIRE_NOT_SUPPORTED", status: 400, retryable: false, desc: "Gói SIM của đơn gốc không hỗ trợ thuê lại số cũ (rehire_supported=false).", retry: "Chọn gói có rehire_supported=true nếu cần nhận nhiều OTP." },
           { code: "ORDER_NOT_COMPLETED", status: 409, retryable: false, desc: "Đơn gốc chưa ở trạng thái SUCCESS.", retry: "Chỉ gọi /rehire sau khi đơn gốc đã nhận OTP thành công." }
@@ -2237,44 +2218,40 @@
         scope: "sim:read",
         authRequired: true,
         idempotency: false,
-        rateCost: "Miễn phí · 1 req/lần",
-        summary: "Khi đơn SIM nhận mã OTP qua cuộc gọi (has_audio=true), gọi endpoint này để tải trực tiếp luồng byte âm thanh đã làm sạch metadata (audio/ogg).",
+        rateCost: "Miễn phí · Tải theo yêu cầu (On-Demand)",
+        summary: "Khi đơn SIM nhận mã OTP qua cuộc gọi (otp_source='voice', has_audio=true), gọi endpoint này theo yêu cầu để hệ thống tải về, làm sạch metadata và trả luồng byte âm thanh chuẩn (audio/ogg) từ bộ đệm dùng chung.",
         usageRules: [
           "Chỉ gọi khi GET /api/v2/sim/orders/{order_id} trả về has_audio: true.",
-          "Phản hồi là binary stream (Content-Type: audio/ogg, Cache-Control: no-store), cần đọc dạng bytes (resp.content / arrayBuffer).",
-          "Khuyến nghị tải và lưu file .ogg cục bộ một lần cho mỗi order_id thay vì gọi tải lặp lại nhiều lần trên cùng một đơn."
+          "Phản hồi là binary stream (Content-Type: audio/ogg), cần đọc dạng bytes (resp.content / arrayBuffer).",
+          "Hệ thống tự động lưu đệm file .ogg sạch trong 10 phút theo order_id để phục vụ tức thì mà không tải lặp từ nguồn."
         ],
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn có has_audio=true (VD: SIM-2311-849201)." }
         ],
-        billingNote: "Miễn phí tải file ghi âm của đơn thuộc sở hữu của Sếp.",
+        billingNote: "Miễn phí tải file ghi âm của đơn thuộc sở hữu tài khoản.",
         requestBodySample: null,
         responseType: "binary",
         responseSample: `[Binary Audio Stream]
 HTTP/1.1 200 OK
 Content-Type: audio/ogg
 Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
-Cache-Control: no-store
 
 <OggS... binary audio bytes>`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/audio_not_available",
-  "title": "Đơn thuê SIM này không có file ghi âm cuộc gọi OTP",
   "status": 404,
   "error_code": "AUDIO_NOT_AVAILABLE",
-  "detail": "❌ Đơn thuê SIM này không có dữ liệu Audio OTP.",
-  "display_message": "❌ Đơn thuê SIM này không có dữ liệu Audio OTP.",
-  "display_message_plain": "❌ Đơn thuê SIM này không có dữ liệu Audio OTP.",
-  "request_id": "req_6f7a8b9c0d1e",
-  "instance": "/api/v2/sim/orders/SIM-2311-849201/audio"
+  "title": "Đơn thuê SIM này không có file ghi âm cuộc gọi OTP",
+  "message": "Đơn thuê SIM này không có dữ liệu ghi âm cuộc gọi OTP.",
+  "detail": "Đơn thuê SIM này không có dữ liệu ghi âm cuộc gọi OTP.",
+  "request_id": "req_6f7a8b9c0d1e"
 }`,
         fields: [
-          { name: "Body (Binary)", type: "bytes (audio/ogg)", desc: "Nội dung file âm thanh .ogg có thể phát trực tiếp hoặc đưa vào bộ nhận diện giọng nói." }
+          { name: "Body (Binary)", type: "bytes (audio/ogg)", desc: "Nội dung file âm thanh .ogg sạch metadata, có thể phát trực tiếp hoặc đưa vào bộ nhận diện giọng nói của khách hàng." }
         ],
         errors: [
           { code: "AUDIO_NOT_AVAILABLE", status: 404, retryable: false, desc: "Đơn chỉ có SMS văn bản hoặc chưa có cuộc gọi.", retry: "Kiểm tra trường has_audio=true trong GET /orders/{order_id} trước khi tải." },
-          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng xử lý âm thanh đang bận phục vụ tối đa yêu cầu đồng thời.", retry: "Chờ theo header Retry-After rồi thử tải lại." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng xử lý âm thanh đang bận phục vụ tối đa yêu cầu đồng thời.", retry: "Chờ theo header Retry-After (3s) rồi thử tải lại." },
           { code: "AUDIO_STREAM_FAILED", status: 502, retryable: true, desc: "Không thể tải luồng ghi âm cuộc gọi tại thời điểm này.", retry: "Chờ 2–3 giây rồi thử tải lại." }
         ]
       },
@@ -2321,22 +2298,19 @@ Cache-Control: no-store
       "otp_code": "482910",
       "is_reclaim": false,
       "has_audio": false,
-      "created_at": "2026-11-23 10:00:00",
-      "resolved_at": "2026-11-23 10:00:28"
+      "created_at": "2026-11-30 10:00:00",
+      "resolved_at": "2026-11-30 10:00:28"
     }
   ]
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/validation_error",
-  "title": "Tham số đầu vào không hợp lệ",
   "status": 422,
   "error_code": "VALIDATION_ERROR",
-  "detail": "❌ Tham số \`query.limit\` không hợp lệ: Input should be less than or equal to 100",
-  "display_message": "❌ Tham số \`query.limit\` không hợp lệ: Input should be less than or equal to 100",
-  "display_message_plain": "❌ Tham số query.limit không hợp lệ: Input should be less than or equal to 100",
-  "request_id": "req_0f1e2d3c4b5a",
-  "instance": "/api/v2/sim/orders"
+  "title": "Tham số đầu vào không hợp lệ",
+  "message": "Tham số query.limit không hợp lệ: Input should be less than or equal to 100",
+  "detail": "Tham số query.limit không hợp lệ: Input should be less than or equal to 100",
+  "request_id": "req_0f1e2d3c4b5a"
 }`,
         fields: [
           { name: "count / limit / offset", type: "integer", desc: "Số bản ghi thực tế trong trang hiện tại, giới hạn trang và vị trí offset." },
@@ -2385,40 +2359,36 @@ Cache-Control: no-store
   "price": 3100,
   "wallet_used": "TK Chính",
   "is_reclaim": false,
+  "otp_source": "sms",
   "otp_code": "482910",
   "all_otps": ["482910"],
-  "has_multi_otp": false,
   "sms_content": null,
   "has_audio": false,
   "audio_endpoint": null,
   "ai_candidates": [],
-  "ai_hint_message": null,
   "rehire_supported": true,
   "rehire_window_seconds": 1800,
   "refunded": null,
-  "charge_message": null,
-  "refund_message": null,
-  "created_at": "2026-11-23 10:00:00",
-  "resolved_at": "2026-11-23 10:00:28",
-  "display_message": "✅ *XÁC THỰC THÀNH CÔNG*\\n\\n📞 SĐT: \`0987654321\`\\n🔑 OTP: \`482910\`\\n🧾 Mã giao dịch: \`SIM-2311-849201\`",
-  "display_message_plain": "✅ XÁC THỰC THÀNH CÔNG 📞 SĐT: 0987654321 🔑 OTP: 482910 🧾 Mã giao dịch: SIM-2311-849201"
+  "expires_at": null,
+  "remaining_seconds": 0,
+  "poll_interval_seconds": 0,
+  "created_at": "2026-11-30 10:00:00",
+  "resolved_at": "2026-11-30 10:00:28",
+  "message": "Đã nhận mã OTP: 482910."
 }`,
         errorSample: `{
   "ok": false,
-  "type": "https://api.sfastvn.com/errors/webhook_ssrf_blocked",
-  "title": "Địa chỉ Webhook không hợp lệ (chỉ nhận tên miền/IP công khai)",
   "status": 400,
   "error_code": "WEBHOOK_SSRF_BLOCKED",
-  "detail": "🛡️ \`webhook_url\` không được trỏ vào localhost hoặc mạng nội bộ.",
-  "display_message": "🛡️ \`webhook_url\` không được trỏ vào localhost hoặc mạng nội bộ.",
-  "display_message_plain": "🛡️ webhook_url không được trỏ vào localhost hoặc mạng nội bộ.",
-  "request_id": "req_0f1e2d3c4b5a",
-  "instance": "/api/v2/sim/orders"
+  "title": "Địa chỉ Webhook không được phép trỏ vào mạng nội bộ",
+  "message": "webhook_url không được trỏ vào localhost hoặc mạng nội bộ.",
+  "detail": "webhook_url không được trỏ vào localhost hoặc mạng nội bộ.",
+  "request_id": "req_0f1e2d3c4b5a"
 }`,
         fields: [
-          { name: "X-SFAST-Event", type: "enum", desc: "sim.order.otp_received (Khi có mã OTP) | sim.order.timeout (Khi hết 6 phút hoàn tiền)." },
+          { name: "X-SFAST-Event", type: "enum", desc: "sim.order.otp_received (Khi có mã OTP SMS hoặc Voice) | sim.order.timeout (Khi hết 6 phút hoàn tiền)." },
           { name: "X-SFAST-Signature", type: "t=<ts>,v1=<hex>", desc: "Cách kiểm tra: tách ts và v1, tính expected = HMAC_SHA256(secret, ts + '.' + raw_body), so sánh bằng hmac.compare_digest(v1, expected)." },
-          { name: "Body JSON", type: "object", desc: "Cấu trúc JSON giống hệt phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_code, all_otps, has_audio, audio_endpoint, ai_candidates, refunded...)." }
+          { name: "Body JSON", type: "object", desc: "Cấu trúc JSON giống hệt phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_source, otp_code, all_otps, has_audio, audio_endpoint, refunded, message)." }
         ],
         errors: [
           { code: "INVALID_WEBHOOK_URL", status: 400, retryable: false, desc: "webhook_url quá 512 ký tự hoặc không dùng giao thức http/https.", retry: "Truyền URL đầy đủ bắt đầu bằng https:// hoặc http:// (<= 512 ký tự)." },
@@ -3045,7 +3015,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
 BASE_URL = "${escapeHtml(getBaseUrl())}"
 HEADERS = {"Authorization": "Bearer YOUR_API_KEY"}
 
-# 1. Thuê số Shopee mới (ví dụ gói sim_version = 1)
+# 1. Thuê số Shopee mới (ví dụ gói sim_version = 1; Idempotency-Key tùy chọn chống trừ trùng)
 order = requests.post(
     f"{BASE_URL}/api/v2/sim/orders",
     headers={**HEADERS, "Idempotency-Key": str(uuid.uuid4())},
@@ -3061,10 +3031,15 @@ while time.time() < deadline:
     time.sleep(4)
     res = requests.get(f"{BASE_URL}/api/v2/sim/orders/{order_id}", headers=HEADERS, timeout=30).json()
     if res.get("order_status") == "SUCCESS":
-        print("Mã OTP:", res["otp_code"])
+        if res.get("otp_code"):
+            print("Mã OTP:", res["otp_code"])
+        elif res.get("has_audio"):
+            ogg_bytes = requests.get(f"{BASE_URL}{res['audio_endpoint']}", headers=HEADERS, timeout=30).content
+            open(f"otp_{order_id}.ogg", "wb").write(ogg_bytes)
+            print("Đã tải file ghi âm OTP:", f"otp_{order_id}.ogg")
         break
     if res.get("order_status") in ("TIMEOUT", "CLOSED"):
-        print("Quá 6 phút chưa có OTP — hệ thống đã tự động hoàn 100% tiền về TK Chính!")
+        print(res.get("message"))
         break`;
 
       return `
@@ -3104,7 +3079,7 @@ while time.time() < deadline:
                   </tr>
                   <tr>
                     <td><strong>Chống trừ tiền trùng</strong></td>
-                    <td>Khi gọi <code>POST /orders</code> hoặc <code>POST /rehire</code>, gửi kèm header <code>Idempotency-Key: &lt;uuid-bất-kỳ&gt;</code> để đảm bảo lỡ rớt mạng gửi lại không bao giờ bị trừ tiền 2 lần.</td>
+                    <td>Hỗ trợ tùy chọn gửi kèm header <code>Idempotency-Key: &lt;uuid-bất-kỳ&gt;</code> trên <code>POST /orders</code> và <code>POST /rehire</code> để khóa chống trừ tiền 2 lần trong 24h khi rớt mạng (nếu bỏ trống hệ thống vẫn tạo đơn bình thường).</td>
                   </tr>
                 </tbody>
               </table>
@@ -3192,7 +3167,7 @@ while time.time() < deadline:
             <div class="section-heading">📐 Quy Tắc Xử Lý Mã Lỗi &amp; Thử Lại (Chính Sách Retry)</div>
             <div class="bento-card-box">
               <p style="margin-bottom: 8px;">
-                Khi có lỗi xảy ra, API luôn trả về JSON có <code>ok: false</code>, mã lỗi cố định <code>error_code</code>, câu thông báo tiếng Việt <code>display_message_plain</code> và header <code>Retry-After</code> (số giây nên chờ).
+                Khi có lỗi xảy ra, API luôn trả về JSON phẳng <code>application/json</code> gồm <code>ok: false</code>, mã lỗi cố định <code>error_code</code>, thông báo 1 dòng <code>message</code> và <code>retry_after</code> / header <code>Retry-After</code> (số giây nên chờ).
               </p>
               <div style="font-size: 12.2px; color: var(--text-sub); line-height: 1.6;">
                 <div style="margin-bottom: 5px;">
@@ -3476,7 +3451,7 @@ while time.time() < deadline:
           <div class="inspector-meta-row">
             <span class="tag-badge tag-scope">🎯 Scope: ${escapeHtml(item.scope)}</span>
             <span class="tag-badge">⚡ ${escapeHtml(item.rateCost)}</span>
-            ${item.idempotency ? '<span class="tag-badge tag-idem">🔑 Bắt buộc Idempotency-Key</span>' : ''}
+            ${item.idempotency ? '<span class="tag-badge tag-idem">🔑 Hỗ trợ Idempotency-Key</span>' : ''}
           </div>
         `;
         body.innerHTML = renderEndpointInspectorHTML(item, activeDetailTab, false);
