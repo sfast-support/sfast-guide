@@ -2027,6 +2027,7 @@
 }`,
         fields: [
           { name: "order_id / phone", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) và số điện thoại đã cấp sẵn sàng nhập vào Shopee." },
+          { name: "is_reclaim", type: "boolean", desc: "Bật đồng nhất true trên toàn bộ đơn thuộc kho Lấy Lại Được (reclaim: true); false với kho chỉ cấp số ZIN." },
           { name: "expires_at / remaining_seconds / poll_interval_seconds", type: "integer", desc: "Mốc hết hạn Unix timestamp (giây, không phụ thuộc múi giờ máy chủ), số giây còn lại (360s) và nhịp poll khuyến nghị (4s)." },
           { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." },
           { name: "wallet_used / message", type: "string", desc: "Ví thanh toán ('TK Chính') và thông báo trạng thái 1 dòng thuần văn bản." }
