@@ -1542,6 +1542,8 @@
         oninput="updateBaseUrl(this.value)">
       <button class="baseurl-preset-btn" onclick="setBaseUrlPreset('https://api.sfastvn.com')">🌐 api.sfastvn.com (Chính)</button>
       <button class="baseurl-preset-btn" onclick="copyText(getBaseUrl(), 'Đã sao chép Base URL!', event, this)">📋 Copy Base URL</button>
+      <button class="baseurl-preset-btn" id="btn-copy-ai-spec" style="background: linear-gradient(135deg, #059669, #10b981); color: #fff; border-color: transparent;"
+        onclick="copyAiReadySpec(event, this)">🤖 Copy Toàn Bộ API Cho AI Viết Tool</button>
       <button class="baseurl-preset-btn" style="background: var(--brand-blue-gradient); color: #fff; border-color: transparent;"
         onclick="selectGettingStarted()">🚀 Hướng Dẫn Bắt Đầu Nhanh (3 Bước)</button>
     </div>
@@ -1993,6 +1995,7 @@
   "phone": "0987654321",
   "price": 3100,
   "wallet_used": "TK Chính",
+  "balance_after": 246900,
   "is_reclaim": false,
   "otp_source": null,
   "otp_code": null,
@@ -2030,7 +2033,7 @@
           { name: "is_reclaim", type: "boolean", desc: "Bật đồng nhất true trên toàn bộ đơn thuộc kho Lấy Lại Được (reclaim: true); false với kho chỉ cấp số ZIN." },
           { name: "expires_at / remaining_seconds / poll_interval_seconds", type: "integer", desc: "Mốc hết hạn Unix timestamp (giây, không phụ thuộc múi giờ máy chủ), số giây còn lại (360s) và nhịp poll khuyến nghị (4s)." },
           { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." },
-          { name: "wallet_used / message", type: "string", desc: "Ví thanh toán ('TK Chính') và thông báo trạng thái 1 dòng thuần văn bản." }
+          { name: "wallet_used / balance_after / message", type: "string / integer | null / string", desc: "Ví thanh toán ('TK Chính'), số dư TK Chính còn lại ngay sau khi trừ tiền tạo đơn, và thông báo trạng thái 1 dòng thuần văn bản." }
         ],
         errors: [
           { code: "NO_STOCK", status: 503, retryable: true, desc: "Kho số của gói đang tạm hết số (đã tự động hoàn tiền 100%).", retry: "Chờ 10 giây hoặc đổi sang sim_version khác trong /otp-status." },
@@ -2087,6 +2090,7 @@
   "phone": "0987654321",
   "price": 3100,
   "wallet_used": "TK Chính",
+  "balance_after": null,
   "is_reclaim": false,
   "otp_source": "sms",
   "otp_code": "482910",
@@ -2120,7 +2124,7 @@
           { name: "otp_code / all_otps", type: "string | null / array[string]", desc: "Mã OTP chính và danh sách toàn bộ mã OTP tách được (kiểm tra all_otps.length > 1 nếu có đa mã)." },
           { name: "has_audio / audio_endpoint / ai_candidates", type: "boolean / string | null / array", desc: "Khi has_audio=true, gọi GET audio_endpoint để tải file .ogg theo yêu cầu (tùy chọn truyền ?decode_ai=1 để lấy gợi ý ai_candidates[])." },
           { name: "expires_at / remaining_seconds / poll_interval_seconds", type: "integer | null / integer / integer", desc: "Mốc hết hạn Unix giây, số giây chờ OTP còn lại khi PENDING và nhịp poll khuyến nghị (4s)." },
-          { name: "refunded / message", type: "boolean | null / string", desc: "true khi đơn hết giờ/đóng đã hoàn tiền 100%; message là thông báo kết quả 1 dòng thuần văn bản." }
+          { name: "refunded / balance_after / message", type: "boolean | null / integer | null / string", desc: "refunded=true và balance_after trả số dư TK Chính mới nhất ngay khi đơn hết giờ/đóng đã hoàn tiền 100% (trả null khi kiểm tra từ bộ đệm); message là thông báo 1 dòng thuần văn bản." }
         ],
         errors: [
           { code: "ORDER_NOT_FOUND", status: 404, retryable: false, desc: "Mã order_id không tồn tại hoặc thuộc về tài khoản khác.", retry: "Kiểm tra lại đúng order_id trả về từ POST /orders." },
@@ -2163,6 +2167,7 @@
   "phone": "0987654321",
   "price": 3100,
   "wallet_used": "TK Chính",
+  "balance_after": 243800,
   "is_reclaim": false,
   "otp_source": null,
   "otp_code": null,
@@ -2192,7 +2197,7 @@
 }`,
         fields: [
           { name: "order_id", type: "string", desc: "Mã đơn MỚI sinh ra cho lượt thuê lại (dùng mã mới này để poll GET /orders/{order_id})." },
-          { name: "phone / wallet_used / expires_at", type: "string / string / integer", desc: "Số điện thoại cũ được kích hoạt lại, ví đã thanh toán ('TK Chính') và mốc hết hạn Unix giây của phiên mới." }
+          { name: "phone / wallet_used / balance_after / expires_at", type: "string / string / integer | null / integer", desc: "Số điện thoại cũ được kích hoạt lại, ví đã thanh toán ('TK Chính'), số dư TK Chính còn lại sau trừ tiền và mốc hết hạn Unix giây của phiên mới." }
         ],
         errors: [
           { code: "REHIRE_IN_PROGRESS", status: 409, retryable: true, desc: "Số điện thoại này đang có một phiên chờ OTP khác đang hoạt động.", retry: "Đợi phiên hiện tại hoàn tất rồi mới thuê lại tiếp." },
@@ -2359,6 +2364,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
   "phone": "0987654321",
   "price": 3100,
   "wallet_used": "TK Chính",
+  "balance_after": null,
   "is_reclaim": false,
   "otp_source": "sms",
   "otp_code": "482910",
@@ -3049,7 +3055,8 @@ while time.time() < deadline:
           <div class="detail-section">
             <div class="section-heading">
               <span>🚀 Quy Trình Thuê Số &amp; Nhận Mã OTP Tự Động (3 Bước Đơn Giản)</span>
-              <span class="tag-badge tag-scope">Chuẩn JSON · UTF-8</span>
+              <button type="button" class="btn-copy-code" style="background: linear-gradient(135deg, #059669, #10b981); color: #fff; border-color: transparent;"
+                onclick="copyAiReadySpec(event, this)">🤖 Copy Toàn Bộ API Cho AI Viết Tool</button>
             </div>
             <div class="workflow-3col-grid">${flowCards}</div>
 
@@ -3611,6 +3618,90 @@ while time.time() < deadline:
       const item = API_ENDPOINTS_DATA.find(e => e.id === activeEndpointId);
       if (!item) return;
       copyText(item.errorSample, 'Đã sao chép JSON Lỗi mẫu!', null, btn);
+    }
+
+    function buildAiReadyMarkdownSpec() {
+      const base = getBaseUrl();
+      return [
+        `# TÀI LIỆU TÍCH HỢP SFAST PUBLIC API (DÀNH CHO AI VIẾT TOOL TỰ ĐỘNG)`,
+        ``,
+        `- Base URL: ${base}`,
+        `- Content-Type: application/json; charset=utf-8`,
+        `- Xác thực mặc định (Khuyên dùng): Header \`Authorization: Bearer YOUR_API_KEY\` (hoặc \`X-API-Key: YOUR_API_KEY\`, lấy khóa bằng lệnh \`/api\` trong chat riêng với Bot Telegram).`,
+        `- Ví thanh toán dịch vụ thuê SIM (\`/sim\`): Chỉ thanh toán bằng TK Chính. Nếu kho hết số (\`503 NO_STOCK\`), lỗi tạm thời (\`503 TEMPORARY_ERROR\`) hoặc quá 6 phút (360 giây) chưa có mã OTP (\`TIMEOUT\`) ➔ Hệ thống tự động hoàn trả 100% tiền về TK Chính.`,
+        `- Chống trừ trùng khi rớt mạng: Hỗ trợ tùy chọn truyền header \`Idempotency-Key: <uuid-8-den-128-ky-tu>\` trên \`POST /api/v2/sim/orders\` và \`POST /api/v2/sim/orders/{order_id}/rehire\` (bỏ trống vẫn tạo đơn bình thường).`,
+        ``,
+        `## 1. DANH SÁCH ENDPOINTS CHÍNH`,
+        `1. \`GET ${base}/health\` — Kiểm tra kết nối hệ thống (không cần API Key).`,
+        `2. \`GET ${base}/api/v2/sim/account/balance\` — Xem số dư TK Chính (\`balance\`, \`balance_formatted\`).`,
+        `3. \`GET ${base}/api/v2/sim/packages\` — Lấy bảng giá & danh sách kho số đang mở (\`sim_version\` từ \`1..max_package_version\`, \`price\`, \`check_zin\`, \`reclaim\`, \`quality_rate_today\`).`,
+        `4. \`GET ${base}/api/v2/sim/otp-status\` — Xem Top 10 kho số đang về OTP nhanh nhất.`,
+        `5. \`POST ${base}/api/v2/sim/orders\` — Thuê 1 số điện thoại Shopee mới. Body JSON chỉ gửi \`{"sim_version": 1}\` (hoặc kèm \`"webhook_url": "https://..."\`). Phản hồi \`201 Created\` trả ngay \`order_id\`, \`phone\`, \`price\`, \`balance_after\` (số dư TK Chính còn lại), \`is_reclaim\`, \`rehire_supported\`, \`expires_at\` (Unix giây), \`remaining_seconds\` (360), \`poll_interval_seconds\` (4).`,
+        `6. \`GET ${base}/api/v2/sim/orders/{order_id}\` — Kiểm tra trạng thái đơn & lấy mã OTP (gọi lặp lại mỗi 4–5 giây/lần trong tối đa 6 phút = 360s):`,
+        `   - \`order_status == "PENDING"\`: Đang chờ OTP (có header \`Retry-After: 4\`).`,
+        `   - \`order_status == "SUCCESS"\`: Đã có OTP! Kiểm tra \`otp_source\` (\`"sms"\` hoặc \`"voice"\`), \`otp_code\` (mã chính), \`all_otps\` (mảng toàn bộ mã tách được), \`sms_content\`. Nếu là cuộc gọi (\`has_audio == true\`), gọi tiếp \`GET ${base}/api/v2/sim/orders/{order_id}/audio\` để tải file âm thanh \`.ogg\` (hoặc truyền \`?decode_ai=1\` để nhờ AI đọc thử sang \`ai_candidates[]\`).`,
+        `   - \`order_status\` là \`"TIMEOUT"\` hoặc \`"CLOSED"\`: Đơn đã kết thúc và tự động hoàn 100% tiền (\`refunded: true\`, \`balance_after\` trả số dư mới nhất).`,
+        `7. \`POST ${base}/api/v2/sim/orders/{order_id}/rehire\` — Thuê lại đúng số điện thoại cũ trong vòng 30 phút (1800 giây) cho đơn đã \`SUCCESS\` có \`rehire_supported == true\`. Sinh mã \`order_id\` MỚI để poll tiếp.`,
+        `8. \`GET ${base}/api/v2/sim/orders/{order_id}/audio\` — Tải luồng nhị phân \`audio/ogg\` theo yêu cầu khi \`has_audio == true\`.`,
+        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&offset=0\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`).`,
+        `10. Outbound Webhook (Tùy chọn): Khi truyền \`webhook_url\`, SFAST tự động bắn \`POST\` kèm header \`X-SFAST-Event\` (\`sim.order.otp_received\` | \`sim.order.timeout\`) và chữ ký \`X-SFAST-Signature: t=<ts>,v1=<hex>\` tính bằng \`HMAC_SHA256(YOUR_SECRET_KEY, f"{ts}.{raw_body}")\`.`,
+        ``,
+        `## 2. QUY TẮC XỬ LÝ MÃ LỖI HTTP & RETRY TRÊN TOOL`,
+        `- Mọi phản hồi lỗi đều trả JSON phẳng \`{"ok": false, "status": ..., "error_code": "...", "message": "...", "retry_after": ...}\`.`,
+        `- Nhóm lỗi tạm thời ĐƯỢC PHÉP RETRY (nhớ đọc \`retry_after\` hoặc header \`Retry-After\` trước khi gọi lại): \`503 NO_STOCK\` (đổi \`sim_version\` khác hoặc chờ 10s), \`503 TEMPORARY_ERROR\` (chờ 5s), \`503 PACKAGE_MAINTENANCE\` (chọn kho khác), \`503 SERVER_BUSY\` / \`503 SERVICE_WARMING_UP\` (chờ 5–10s), \`429 CONCURRENT_LIMIT\` (đợi đơn đang chờ hoàn tất rồi mới tạo thêm), \`429 RATE_LIMITED\` / \`429 IP_RATE_LIMITED\` / \`429 TOKEN_INFLIGHT_LIMIT\` / \`429 REHIRE_COOLDOWN\`.`,
+        `- Nhóm lỗi cố định DỪNG LẶP NGAY (không spam lại): \`401 MISSING_API_KEY\` / \`401 INVALID_API_KEY\`, \`403 IP_NOT_ALLOWED\` / \`403 INSUFFICIENT_SCOPE\`, \`402 INSUFFICIENT_BALANCE\` (hết tiền TK Chính), \`404 INVALID_VERSION\` / \`404 ORDER_NOT_FOUND\`, \`410 REHIRE_EXPIRED\`, \`422 VALIDATION_ERROR\`.`,
+        ``,
+        `## 3. MẪU CODE PYTHON CHUẨN (XỬ LÝ ĐỦ SMS, VOICE .OGG, THUÊ LẠI & RETRY AN TOÀN)`,
+        `\`\`\`python`,
+        `import time, uuid, requests`,
+        ``,
+        `BASE_URL = "${base}"`,
+        `API_KEY = "YOUR_API_KEY"`,
+        `HEADERS = {"Authorization": f"Bearer {API_KEY}"}`,
+        ``,
+        `def rent_and_wait_otp(sim_version: int = 1):`,
+        `    r = requests.post(`,
+        `        f"{BASE_URL}/api/v2/sim/orders",`,
+        `        headers={**HEADERS, "Idempotency-Key": str(uuid.uuid4())},`,
+        `        json={"sim_version": sim_version},`,
+        `        timeout=60,`,
+        `    )`,
+        `    data = r.json()`,
+        `    if not data.get("ok"):`,
+        `        wait_s = int(data.get("retry_after") or r.headers.get("Retry-After") or 0)`,
+        `        return {"ok": False, "error_code": data.get("error_code"), "retry_after": wait_s, "message": data.get("message")}`,
+        ``,
+        `    order_id, phone = data["order_id"], data["phone"]`,
+        `    print(f"Đã nhận SĐT: {phone} | Mã đơn: {order_id} | Số dư còn: {data.get('balance_after')}")`,
+        ``,
+        `    deadline = data.get("expires_at") or (time.time() + 360)`,
+        `    while time.time() < deadline:`,
+        `        time.sleep(max(4, int(data.get("poll_interval_seconds") or 4)))`,
+        `        pr = requests.get(f"{BASE_URL}/api/v2/sim/orders/{order_id}", headers=HEADERS, timeout=30)`,
+        `        if pr.status_code == 429:`,
+        `            time.sleep(int(pr.headers.get("Retry-After") or 5))`,
+        `            continue`,
+        `        res = pr.json()`,
+        `        st = res.get("order_status")`,
+        `        if st == "SUCCESS":`,
+        `            ogg_file = None`,
+        `            if res.get("has_audio") and res.get("audio_endpoint"):`,
+        `                aud = requests.get(f"{BASE_URL}{res['audio_endpoint']}", headers=HEADERS, timeout=30)`,
+        `                if aud.status_code == 200:`,
+        `                    ogg_file = f"otp_{order_id}.ogg"`,
+        `                    with open(ogg_file, "wb") as f:`,
+        `                        f.write(aud.content)`,
+        `            return {"ok": True, "order_id": order_id, "phone": phone, "otp_code": res.get("otp_code"), "all_otps": res.get("all_otps"), "audio_file": ogg_file}`,
+        `        if st in ("TIMEOUT", "CLOSED"):`,
+        `            return {"ok": False, "order_status": st, "refunded": res.get("refunded"), "balance_after": res.get("balance_after"), "message": res.get("message")}`,
+        `    return {"ok": False, "order_status": "POLL_DEADLINE"}`,
+        `\`\`\``,
+      ].join('\n');
+    }
+
+    function copyAiReadySpec(event, btn) {
+      const specMd = buildAiReadyMarkdownSpec();
+      copyText(specMd, '🤖 Đã sao chép toàn bộ đặc tả API chuẩn cho AI viết tool!', event, btn);
     }
 
     // MOBILE DRAWER
