@@ -2046,7 +2046,7 @@
           { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Chờ 5 giây rồi gọi lại." },
           { code: "SERVICE_WARMING_UP", status: 503, retryable: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Chờ 5 giây rồi gọi lại." },
           { code: "INVALID_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Có truyền header Idempotency-Key nhưng độ dài nằm ngoài khoảng 8..128 ký tự.", retry: "Truyền chuỗi khóa hợp lệ từ 8 đến 128 ký tự hoặc bỏ trống header." },
-          { code: "IDEMPOTENCY_IN_FLIGHT", status: 409, retryable: false, desc: "Request với cùng Idempotency-Key đang được xử lý.", retry: "Chờ request đầu tiên hoàn tất, không bắn chồng cùng key." },
+          { code: "IDEMPOTENCY_IN_FLIGHT", status: 409, retryable: true, desc: "Request với cùng Idempotency-Key đang được xử lý.", retry: "Chờ 5 giây theo Retry-After để yêu cầu đầu tiên xử lý xong rồi kiểm tra lại với cùng Idempotency-Key." },
           { code: "IDEMPOTENCY_PAYLOAD_MISMATCH", status: 422, retryable: false, desc: "Dùng lại Idempotency-Key cũ nhưng gửi body JSON khác.", retry: "Tạo UUID Idempotency-Key mới cho mỗi đơn mới." },
           { code: "INVALID_VERSION", status: 404, retryable: false, desc: "Mã sim_version nằm ngoài trần kho số V1..V_max của hệ thống.", retry: "Gọi GET /api/v2/sim/packages để lấy danh sách sim_version hợp lệ." },
           { code: "PAYLOAD_TOO_LARGE", status: 413, retryable: false, desc: "Kích thước body JSON vượt quá giới hạn 64KB.", retry: "Chỉ gửi đúng 2 trường JSON gọn nhẹ theo schema." },
@@ -2655,12 +2655,16 @@ def verify_sfast_webhook(raw_body: bytes, sig_header: str, webhook_secret: str) 
 
 export function verifySfastWebhook(rawBodyStr, sigHeader, webhookSecret) {
   // Header mẫu: X-SFAST-Signature: t=1763865628,v1=9c4e1b...
-  const parts = Object.fromEntries(sigHeader.split(",").map(p => p.split("=")));
+  const parts = Object.fromEntries(
+    String(sigHeader || "").split(",").map(p => p.split("=")).filter(kv => kv.length === 2)
+  );
   const expected = crypto
     .createHmac("sha256", webhookSecret)
-    .update(\`\${parts.t}.\${rawBodyStr}\`)
+    .update(\`\${parts.t || ""}.\${rawBodyStr}\`)
     .digest("hex");
-  return crypto.timingSafeEqual(Buffer.from(parts.v1 || ""), Buffer.from(expected));
+  const sigBuf = Buffer.from(parts.v1 || "", "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
 }`;
         }
         if (lang === 'csharp') {
@@ -2680,6 +2684,7 @@ curl -X POST "${fullUrl}" \\
   -H "Content-Type: application/json; charset=utf-8" \\
   -H "User-Agent: SFAST-Webhook/2.0" \\
   -H "X-SFAST-Event: sim.order.otp_received" \\
+  -H "X-SFAST-Delivery-Id: whd_101_SIM-2311-849201" \\
   -H "X-SFAST-Timestamp: 1763865628" \\
   -H "X-SFAST-Signature: t=1763865628,v1=9c4e1b8f0a2d..." \\
   --data-raw '{"ok":true,"order_id":"SIM-2311-849201","order_status":"SUCCESS","phone":"0987654321","otp_code":"482910"}'`;
@@ -3039,7 +3044,7 @@ print("SĐT nhận được:", phone, "| Mã đơn:", order_id)
 
 # 2. Kiểm tra OTP mỗi 4-5 giây/lần (tối đa 6 phút = 360s; quá 6 phút tự hoàn tiền 100%)
 deadline = time.time() + 360
-while time.time() < deadline:
+while time.time() < deadline + 5:
     time.sleep(4)
     res = requests.get(f"{BASE_URL}/api/v2/sim/orders/{order_id}", headers=HEADERS, timeout=30).json()
     if res.get("order_status") == "SUCCESS":
@@ -3680,7 +3685,7 @@ while time.time() < deadline:
         `    print(f"Đã nhận SĐT: {phone} | Mã đơn: {order_id} | Số dư còn: {data.get('balance_after')}")`,
         ``,
         `    deadline = data.get("expires_at") or (time.time() + 360)`,
-        `    while time.time() < deadline:`,
+        `    while time.time() < deadline + 5:`,
         `        time.sleep(max(4, int(data.get("poll_interval_seconds") or 4)))`,
         `        pr = requests.get(f"{BASE_URL}/api/v2/sim/orders/{order_id}", headers=HEADERS, timeout=30)`,
         `        if pr.status_code == 429:`,
