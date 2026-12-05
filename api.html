@@ -2301,9 +2301,11 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "sim_version": 1,
       "phone": "0987654321",
       "price": 3100,
+      "otp_source": "sms",
       "otp_code": "482910",
       "is_reclaim": false,
       "has_audio": false,
+      "refunded": null,
       "created_at": "2026-11-30 10:00:00",
       "resolved_at": "2026-11-30 10:00:28"
     }
@@ -2320,7 +2322,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
 }`,
         fields: [
           { name: "count / limit / offset", type: "integer", desc: "Số bản ghi thực tế trong trang hiện tại, giới hạn trang và vị trí offset." },
-          { name: "orders[]", type: "array[object]", desc: "Danh sách tóm tắt các đơn thuê SIM (order_id, order_status, sim_version, phone, price, otp_code, is_reclaim, has_audio, created_at, resolved_at)." }
+          { name: "orders[]", type: "array[object]", desc: "Danh sách tóm tắt các đơn thuê SIM (order_id, order_status, sim_version, phone, price, otp_source, otp_code, is_reclaim, has_audio, refunded, created_at, resolved_at)." }
         ],
         errors: [
           { code: "INVALID_STATUS_FILTER", status: 422, retryable: false, desc: "Truyền status ngoài 4 giá trị PENDING, SUCCESS, TIMEOUT, CLOSED.", retry: "Chỉ truyền 1 trong 4 trạng thái hợp lệ hoặc bỏ trống." },
@@ -2345,10 +2347,12 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         summary: "Khi tạo đơn (POST /orders) hoặc thuê lại (POST /rehire) có truyền webhook_url, ngay khi có mã OTP hoặc đơn kết thúc, SFAST sẽ tự động bắn HTTP POST tới webhook_url kèm chữ ký HMAC-SHA256 trong header X-SFAST-Signature: t=<ts>,v1=<hex>.",
         usageRules: [
           "Server nhận Webhook của Sếp cần trả về HTTP 2xx (200..299) với thời gian kết nối tối đa 2.5 giây và đọc phản hồi tối đa 4.0 giây. Nếu quá hạn hoặc trả mã lỗi khác 2xx, SFAST tự động retry tối đa 3 lần với chu kỳ backoff 2 giây -> 10 giây -> 30 giây.",
+          "Chống xử lý trùng lặp: Mỗi sự kiện gắn kèm header X-SFAST-Delivery-Id: whd_<id>_<order_id> giữ nguyên xuyên suốt các lần retry để server của Sếp đối chiếu idempotency.",
           "Cách xác minh chữ ký chống giả mạo: Tách t=<ts> và v1=<hex> từ header X-SFAST-Signature, tính expected = HMAC_SHA256(hmac_secret, f'{ts}.{raw_body_str}') và so sánh bằng hằng thời gian (hmac.compare_digest)."
         ],
         params: [
           { loc: "Webhook Header", name: "X-SFAST-Event", type: "string", req: "SFAST gửi", desc: "1 trong 2 sự kiện thực tế: sim.order.otp_received | sim.order.timeout." },
+          { loc: "Webhook Header", name: "X-SFAST-Delivery-Id", type: "string", req: "SFAST gửi", desc: "Mã định danh duy nhất của gói tin Webhook (whd_<id>_<order_id>), giữ nguyên qua các lần retry để chống xử lý trùng." },
           { loc: "Webhook Header", name: "X-SFAST-Timestamp", type: "string", req: "SFAST gửi", desc: "Unix timestamp (giây) tại thời điểm SFAST ký gói tin Webhook." },
           { loc: "Webhook Header", name: "X-SFAST-Signature", type: "string", req: "SFAST gửi", desc: "Định dạng chuẩn: t=<ts>,v1=<hex> với <hex> = HMAC-SHA256(secret, f'{ts}.{raw_body_str}')." },
           { loc: "Webhook Header", name: "User-Agent", type: "string", req: "SFAST gửi", desc: "SFAST-Webhook/2.0 (Content-Type: application/json; charset=utf-8)." }
@@ -2394,6 +2398,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
 }`,
         fields: [
           { name: "X-SFAST-Event", type: "enum", desc: "sim.order.otp_received (Khi có mã OTP SMS hoặc Voice) | sim.order.timeout (Khi hết 6 phút hoàn tiền)." },
+          { name: "X-SFAST-Delivery-Id", type: "string", desc: "Mã định danh gói tin bất biến qua các lần retry (whd_<id>_<order_id>) giúp client chống ghi nhận trùng." },
           { name: "X-SFAST-Signature", type: "t=<ts>,v1=<hex>", desc: "Cách kiểm tra: tách ts và v1, tính expected = HMAC_SHA256(secret, ts + '.' + raw_body), so sánh bằng hmac.compare_digest(v1, expected)." },
           { name: "Body JSON", type: "object", desc: "Cấu trúc JSON giống hệt phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_source, otp_code, all_otps, has_audio, audio_endpoint, refunded, message)." }
         ],
@@ -3643,8 +3648,8 @@ while time.time() < deadline:
         `   - \`order_status\` là \`"TIMEOUT"\` hoặc \`"CLOSED"\`: Đơn đã kết thúc và tự động hoàn 100% tiền (\`refunded: true\`, \`balance_after\` trả số dư mới nhất).`,
         `7. \`POST ${base}/api/v2/sim/orders/{order_id}/rehire\` — Thuê lại đúng số điện thoại cũ trong vòng 30 phút (1800 giây) cho đơn đã \`SUCCESS\` có \`rehire_supported == true\`. Sinh mã \`order_id\` MỚI để poll tiếp.`,
         `8. \`GET ${base}/api/v2/sim/orders/{order_id}/audio\` — Tải luồng nhị phân \`audio/ogg\` theo yêu cầu khi \`has_audio == true\`.`,
-        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&offset=0\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`).`,
-        `10. Outbound Webhook (Tùy chọn): Khi truyền \`webhook_url\`, SFAST tự động bắn \`POST\` kèm header \`X-SFAST-Event\` (\`sim.order.otp_received\` | \`sim.order.timeout\`) và chữ ký \`X-SFAST-Signature: t=<ts>,v1=<hex>\` tính bằng \`HMAC_SHA256(YOUR_SECRET_KEY, f"{ts}.{raw_body}")\`.`,
+        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&offset=0\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`), mỗi bản ghi trả sẵn \`otp_source\`, \`otp_code\`, \`has_audio\`, \`refunded\`.`,
+        `10. Outbound Webhook (Tùy chọn): Khi truyền \`webhook_url\`, SFAST tự động bắn \`POST\` kèm header \`X-SFAST-Event\` (\`sim.order.otp_received\` | \`sim.order.timeout\`), \`X-SFAST-Delivery-Id\` (\`whd_<id>_<order_id>\` chống nhận trùng khi retry) và chữ ký \`X-SFAST-Signature: t=<ts>,v1=<hex>\` tính bằng \`HMAC_SHA256(YOUR_SECRET_KEY, f"{ts}.{raw_body}")\`.`,
         ``,
         `## 2. QUY TẮC XỬ LÝ MÃ LỖI HTTP & RETRY TRÊN TOOL`,
         `- Mọi phản hồi lỗi đều trả JSON phẳng \`{"ok": false, "status": ..., "error_code": "...", "message": "...", "retry_after": ...}\`.`,
