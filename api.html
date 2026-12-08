@@ -1839,10 +1839,13 @@
         summary: "Trả về toàn bộ danh sách gói SIM Shopee đang mở (packages[]), giá bán thời gian thực (price, price_formatted), cờ Check Zin (check_zin, mode_label), cờ Lấy Lại Được (reclaim), nhà mạng (network_label), quốc gia (country) và tỷ lệ mã OTP về hôm nay (quality_rate_today) đồng bộ 100% với menu /sim trên Bot.",
         usageRules: [
           "Gọi định kỳ mỗi 30–60 giây để cập nhật bảng giá gói và chọn sim_version có quality_rate_today cao nhất.",
+          "Hỗ trợ lọc nhanh tùy chọn qua query country (VD: ?country=VN, ?country=ID hoặc ?country=foreign để lấy toàn bộ kho số Quốc Tế) và check_zin (?check_zin=true hoặc ?check_zin=false). Nếu bật chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/packages'.",
           "Đồng bộ 100% với menu /sim trên Bot Telegram: trường quality_rate_today và quality_badge (🚀 MÃ SIÊU TỐC >=85%, 🔥 MÃ RẤT NHANH >=70%, 🎯 MÃ ỔN ĐỊNH >=50%) xuất hiện khi gói đã cấp >= 3 số trong 24h và tỷ lệ đạt từ 50% trở lên."
         ],
         params: [
-          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (hoặc X-API-Key: YOUR_API_KEY)." }
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (hoặc X-API-Key: YOUR_API_KEY)." },
+          { loc: "Query", name: "country", type: "string", req: "Tùy chọn", desc: "Lọc theo mã quốc gia ISO (VD: VN, ID, KH, TH, PH) hoặc truyền 'foreign' để lấy toàn bộ nhóm kho số Quốc Tế ngoài Việt Nam." },
+          { loc: "Query", name: "check_zin", type: "boolean", req: "Tùy chọn", desc: "Lọc theo chế độ tự động kiểm tra số ZIN chưa đăng ký Shopee (true hoặc false)." }
         ],
         billingNote: "Không tốn phí. Tool nên gọi định kỳ 30–60s/lần để cập nhật giá gói và chọn kho có quality_rate_today cao nhất.",
         requestBodySample: null,
@@ -2279,12 +2282,14 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         summary: "Tra cứu danh sách các đơn thuê SIM đã tạo qua Public API của tài khoản, hỗ trợ lọc theo trạng thái (status: PENDING, SUCCESS, TIMEOUT, CLOSED) và phân trang (limit, offset).",
         usageRules: [
           "Tham số status chỉ chấp nhận 1 trong 4 giá trị hợp lệ: PENDING, SUCCESS, TIMEOUT, CLOSED (truyền giá trị khác sẽ trả 422 INVALID_STATUS_FILTER).",
-          "Nếu bật chế độ chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/orders' (không kèm '?status=SUCCESS&limit=20&offset=0')."
+          "Khuyên dùng con trỏ phân trang before_order_id (lấy từ trường next_before_order_id của trang trước) khi đối soát lịch sử số lượng lớn để không bị nhảy hoặc trùng đơn khi có đơn mới phát sinh.",
+          "Nếu bật chế độ chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/orders' (không kèm '?status=SUCCESS&limit=20&before_order_id=...')."
         ],
         params: [
           { loc: "Query", name: "status", type: "string", req: "Tùy chọn", desc: "Lọc theo trạng thái đơn: PENDING, SUCCESS, TIMEOUT, hoặc CLOSED." },
           { loc: "Query", name: "limit", type: "integer (1..100)", req: "Tùy chọn", desc: "Số bản ghi tối đa mỗi trang (mặc định 20, tối đa 100)." },
-          { loc: "Query", name: "offset", type: "integer (>= 0)", req: "Tùy chọn", desc: "Vị trí bắt đầu phân trang (mặc định 0)." }
+          { loc: "Query", name: "before_order_id", type: "string", req: "Tùy chọn", desc: "Con trỏ phân trang nhanh không trượt dòng: truyền giá trị next_before_order_id của trang trước (VD: SIM-2311-849201)." },
+          { loc: "Query", name: "offset", type: "integer (0..5000)", req: "Tùy chọn", desc: "Vị trí bắt đầu phân trang truyền thống (mặc định 0, tối đa 5000; bỏ qua khi đã dùng before_order_id)." }
         ],
         billingNote: "Không tốn phí. Dùng để đối soát lịch sử giao dịch và trạng thái hoàn tiền trên tool.",
         requestBodySample: null,
@@ -2294,6 +2299,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
   "count": 1,
   "limit": 20,
   "offset": 0,
+  "next_before_order_id": null,
   "orders": [
     {
       "order_id": "SIM-2311-849201",
@@ -2322,11 +2328,12 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
 }`,
         fields: [
           { name: "count / limit / offset", type: "integer", desc: "Số bản ghi thực tế trong trang hiện tại, giới hạn trang và vị trí offset." },
+          { name: "next_before_order_id", type: "string | null", desc: "Mã đơn cuối trang hiện tại dùng làm con trỏ before_order_id cho trang kế tiếp (null khi đã tới trang cuối)." },
           { name: "orders[]", type: "array[object]", desc: "Danh sách tóm tắt các đơn thuê SIM (order_id, order_status, sim_version, phone, price, otp_source, otp_code, is_reclaim, has_audio, refunded, created_at, resolved_at)." }
         ],
         errors: [
           { code: "INVALID_STATUS_FILTER", status: 422, retryable: false, desc: "Truyền status ngoài 4 giá trị PENDING, SUCCESS, TIMEOUT, CLOSED.", retry: "Chỉ truyền 1 trong 4 trạng thái hợp lệ hoặc bỏ trống." },
-          { code: "VALIDATION_ERROR", status: 422, retryable: false, desc: "Truyền limit > 100 hoặc offset < 0.", retry: "Chỉnh lại tham số limit nằm trong khoảng 1..100." }
+          { code: "VALIDATION_ERROR", status: 422, retryable: false, desc: "Truyền limit ngoài 1..100, offset ngoài 0..5000 hoặc before_order_id sai định dạng SIM-....", retry: "Chỉnh lại tham số limit (1..100), offset (0..5000) hoặc truyền đúng mã đơn SIM-...." }
         ]
       },
       {
@@ -3644,7 +3651,7 @@ while time.time() < deadline + 5:
         `## 1. DANH SÁCH ENDPOINTS CHÍNH`,
         `1. \`GET ${base}/health\` — Kiểm tra kết nối hệ thống (không cần API Key).`,
         `2. \`GET ${base}/api/v2/sim/account/balance\` — Xem số dư TK Chính (\`balance\`, \`balance_formatted\`).`,
-        `3. \`GET ${base}/api/v2/sim/packages\` — Lấy bảng giá & danh sách kho số đang mở (\`sim_version\` từ \`1..max_package_version\`, \`price\`, \`check_zin\`, \`reclaim\`, \`quality_rate_today\`).`,
+        `3. \`GET ${base}/api/v2/sim/packages\` — Lấy bảng giá & danh sách kho số đang mở (\`sim_version\` từ \`1..max_package_version\`, \`price\`, \`check_zin\`, \`reclaim\`, \`country\`, \`quality_rate_today\`; hỗ trợ lọc tùy chọn \`?country=VN|foreign|<ISO>&check_zin=true|false\`).`,
         `4. \`GET ${base}/api/v2/sim/otp-status\` — Xem Top 10 kho số đang về OTP nhanh nhất.`,
         `5. \`POST ${base}/api/v2/sim/orders\` — Thuê 1 số điện thoại Shopee mới. Body JSON chỉ gửi \`{"sim_version": 1}\` (hoặc kèm \`"webhook_url": "https://..."\`). Phản hồi \`201 Created\` trả ngay \`order_id\`, \`phone\`, \`price\`, \`balance_after\` (số dư TK Chính còn lại), \`is_reclaim\`, \`rehire_supported\`, \`expires_at\` (Unix giây), \`remaining_seconds\` (360), \`poll_interval_seconds\` (4).`,
         `6. \`GET ${base}/api/v2/sim/orders/{order_id}\` — Kiểm tra trạng thái đơn & lấy mã OTP (gọi lặp lại mỗi 4–5 giây/lần trong tối đa 6 phút = 360s):`,
@@ -3653,13 +3660,13 @@ while time.time() < deadline + 5:
         `   - \`order_status\` là \`"TIMEOUT"\` hoặc \`"CLOSED"\`: Đơn đã kết thúc và tự động hoàn 100% tiền (\`refunded: true\`, \`balance_after\` trả số dư mới nhất).`,
         `7. \`POST ${base}/api/v2/sim/orders/{order_id}/rehire\` — Thuê lại đúng số điện thoại cũ trong vòng 30 phút (1800 giây) cho đơn đã \`SUCCESS\` có \`rehire_supported == true\`. Sinh mã \`order_id\` MỚI để poll tiếp.`,
         `8. \`GET ${base}/api/v2/sim/orders/{order_id}/audio\` — Tải luồng nhị phân \`audio/ogg\` theo yêu cầu khi \`has_audio == true\`.`,
-        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&offset=0\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`), mỗi bản ghi trả sẵn \`otp_source\`, \`otp_code\`, \`has_audio\`, \`refunded\`.`,
+        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&before_order_id=SIM-...\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`; hỗ trợ phân trang con trỏ \`before_order_id\` qua \`next_before_order_id\` hoặc \`offset\` \`0..5000\`), mỗi bản ghi trả sẵn \`otp_source\`, \`otp_code\`, \`has_audio\`, \`refunded\`.`,
         `10. Outbound Webhook (Tùy chọn): Khi truyền \`webhook_url\`, SFAST tự động bắn \`POST\` kèm header \`X-SFAST-Event\` (\`sim.order.otp_received\` | \`sim.order.timeout\`), \`X-SFAST-Delivery-Id\` (\`whd_<id>_<order_id>\` chống nhận trùng khi retry) và chữ ký \`X-SFAST-Signature: t=<ts>,v1=<hex>\` tính bằng \`HMAC_SHA256(YOUR_SECRET_KEY, f"{ts}.{raw_body}")\`.`,
         ``,
         `## 2. QUY TẮC XỬ LÝ MÃ LỖI HTTP & RETRY TRÊN TOOL`,
         `- Mọi phản hồi lỗi đều trả JSON phẳng \`{"ok": false, "status": ..., "error_code": "...", "message": "...", "retry_after": ...}\`.`,
         `- Nhóm lỗi tạm thời ĐƯỢC PHÉP RETRY (nhớ đọc \`retry_after\` hoặc header \`Retry-After\` trước khi gọi lại): \`503 NO_STOCK\` (đổi \`sim_version\` khác hoặc chờ 10s), \`503 TEMPORARY_ERROR\` (chờ 5s), \`503 PACKAGE_MAINTENANCE\` (chọn kho khác), \`503 SERVER_BUSY\` / \`503 SERVICE_WARMING_UP\` (chờ 5–10s), \`429 CONCURRENT_LIMIT\` (đợi đơn đang chờ hoàn tất rồi mới tạo thêm), \`429 RATE_LIMITED\` / \`429 IP_RATE_LIMITED\` / \`429 TOKEN_INFLIGHT_LIMIT\` / \`429 REHIRE_COOLDOWN\`.`,
-        `- Nhóm lỗi cố định DỪNG LẶP NGAY (không spam lại): \`401 MISSING_API_KEY\` / \`401 INVALID_API_KEY\`, \`403 IP_NOT_ALLOWED\` / \`403 INSUFFICIENT_SCOPE\`, \`402 INSUFFICIENT_BALANCE\` (hết tiền TK Chính), \`404 INVALID_VERSION\` / \`404 ORDER_NOT_FOUND\`, \`410 REHIRE_EXPIRED\`, \`422 VALIDATION_ERROR\`.`,
+        `- Nhóm lỗi cố định DỪNG LẶP NGAY (không spam lại): \`401 MISSING_API_KEY\` / \`401 INVALID_API_KEY\`, \`403 IP_NOT_IN_ALLOWLIST\` / \`403 INSUFFICIENT_SCOPE\`, \`402 INSUFFICIENT_BALANCE\` (hết tiền TK Chính), \`404 INVALID_VERSION\` / \`404 ORDER_NOT_FOUND\`, \`410 REHIRE_EXPIRED\`, \`422 VALIDATION_ERROR\`.`,
         ``,
         `## 3. MẪU CODE PYTHON CHUẨN (XỬ LÝ ĐỦ SMS, VOICE .OGG, THUÊ LẠI & RETRY AN TOÀN)`,
         `\`\`\`python`,
