@@ -1810,7 +1810,6 @@
           { code: "INVALID_API_KEY", status: 401, retryable: false, desc: "Sai API Key hoặc Key đã bị thu hồi/xoay mới.", retry: "Dừng lặp! Kiểm tra lại Key mới nhất trong /api." },
           { code: "API_KEY_REVOKED", status: 403, retryable: false, desc: "API Key đã bị thu hồi.", retry: "Vào /api trên Bot để tạo Key mới." },
           { code: "USER_BANNED", status: 403, retryable: false, desc: "Tài khoản Telegram gắn với Key đang bị khóa.", retry: "Liên hệ Admin hỗ trợ." },
-          { code: "API_ADMIN_TESTING_ONLY", status: 403, retryable: false, desc: "Cổng Public API đang ở chế độ thử nghiệm nội bộ dành riêng cho Admin.", retry: "Chờ thông báo mở chính thức." },
           { code: "IP_NOT_IN_ALLOWLIST", status: 403, retryable: false, desc: "Địa chỉ IP gọi API không nằm trong IP Allowlist của Key.", retry: "Vào /api ➔ Quản lý Key ➔ 🛡️ IP Whitelist để cập nhật IP/CIDR hoặc gọi đúng IP đã đăng ký." },
           { code: "MISSING_HMAC_HEADERS", status: 401, retryable: false, desc: "Chế độ HMAC thiếu X-Timestamp, X-Nonce hoặc X-Signature.", retry: "Truyền đủ 4 headers xác thực HMAC." },
           { code: "INVALID_TIMESTAMP", status: 401, retryable: false, desc: "Header X-Timestamp không phải số nguyên Unix giây.", retry: "Truyền Unix timestamp tính bằng giây." },
@@ -1840,7 +1839,7 @@
         usageRules: [
           "Gọi định kỳ mỗi 30–60 giây để cập nhật bảng giá gói và chọn sim_version có quality_rate_today cao nhất.",
           "Hỗ trợ lọc nhanh tùy chọn qua query country (VD: ?country=VN, ?country=ID hoặc ?country=foreign để lấy toàn bộ kho số Quốc Tế) và check_zin (?check_zin=true hoặc ?check_zin=false). Nếu bật chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/packages'.",
-          "Đồng bộ 100% với menu /sim trên Bot Telegram: trường quality_rate_today và quality_badge (🚀 MÃ SIÊU TỐC >=85%, 🔥 MÃ RẤT NHANH >=70%, 🎯 MÃ ỔN ĐỊNH >=50%) xuất hiện khi gói đã cấp >= 3 số trong 24h và tỷ lệ đạt từ 50% trở lên."
+          "Đồng bộ 100% với menu /sim trên Bot Telegram: trường quality_rate_today và quality_badge (🚀 MÃ SIÊU TỐC, 🔥 MÃ RẤT NHANH, 🎯 MÃ ỔN ĐỊNH) xuất hiện khi kho phát sinh đủ dữ liệu giao dịch trong ngày."
         ],
         params: [
           { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (hoặc X-API-Key: YOUR_API_KEY)." },
@@ -1894,7 +1893,7 @@
           { name: "packages[].price / price_formatted", type: "integer / string", desc: "Giá gói SIM (VNĐ) và chuỗi hiển thị đã định dạng." },
           { name: "packages[].check_zin / mode_label", type: "boolean / string", desc: "true ('CHECK ZIN') = Hệ thống tự lọc số ZIN chưa đăng ký Shopee trước khi giao số." },
           { name: "packages[].reclaim", type: "boolean", desc: "true = Gói Lấy Lại Được (hỗ trợ thuê cả số đã từng đăng ký Shopee; nếu gặp số đã đăng ký thì nhấn chọn lấy lại số trên Shopee)." },
-          { name: "packages[].quality_rate_today / quality_badge", type: "float | null / string | null", desc: "Tỷ lệ % nhận OTP thành công trong 24h và nhãn chất lượng (chỉ hiển thị khi gói đã phát sinh >= 3 số và tỷ lệ >= 50%, khớp 100% menu /sim trên Bot)." },
+          { name: "packages[].quality_rate_today / quality_badge", type: "float | null / string | null", desc: "Tỷ lệ % nhận OTP tham khảo trong ngày và nhãn chất lượng khi kho phát sinh đủ dữ liệu giao dịch, khớp 100% menu /sim trên Bot." },
           { name: "wallet_policy", type: "object", desc: "Chính sách ví thanh toán cố định của dịch vụ /sim (wallet_used: 'TK Chính', policy_text)." }
         ],
         errors: [
@@ -1919,11 +1918,11 @@
         rateCost: "Miễn phí · 1 req/lần",
         summary: "Kế thừa 100% thuật toán thống kê /otpstatus trên Bot Telegram: trả về bảng xếp hạng Top 10 gói SIM (top_packages[]) có mã OTP về nhiều và nhạy nhất trong khoảng thời gian lookback_min phút gần đây (mặc định 10 phút).",
         usageRules: [
-          "Truyền query lookback_min (1..1440) để xem thống kê theo khung thời gian mong muốn (nếu bỏ trống mặc định lấy 10 phút gần nhất như lệnh /otpstatus trên Bot).",
+          "Truyền query lookback_min để xem thống kê theo khung thời gian mong muốn (nếu bỏ trống mặc định lấy 10 phút gần nhất như lệnh /otpstatus trên Bot).",
           "Nếu bật chế độ chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/otp-status' (không kèm '?lookback_min=30')."
         ],
         params: [
-          { loc: "Query", name: "lookback_min", type: "integer (1..1440)", req: "Tùy chọn", desc: "Khoảng thời gian thống kê (phút). Nếu bỏ trống sẽ mặc định lấy 10 phút gần nhất (đồng bộ 100% với lệnh /otpstatus trên Bot Telegram)." }
+          { loc: "Query", name: "lookback_min", type: "integer", req: "Tùy chọn", desc: "Khoảng thời gian thống kê tính bằng phút (nếu bỏ trống sẽ mặc định lấy 10 phút gần nhất, đồng bộ 100% với lệnh /otpstatus trên Bot Telegram)." }
         ],
         billingNote: "Không tốn phí. Giúp tool tự động điều phối đơn sang gói SIM đang có sóng OTP tốt nhất.",
         requestBodySample: null,
@@ -1975,7 +1974,7 @@
         authRequired: true,
         idempotency: true,
         rateCost: "Trừ theo giá gói SIM (Có OTP mới tính tiền)",
-        summary: "Thuê 1 số điện thoại mới từ kho số sim_version (1..V_max, tự động lọc số ZIN nếu gói có check_zin=true, nhà mạng do Admin cấu hình sẵn theo gói). Hỗ trợ chạy đa luồng theo hạng API, tùy chọn truyền Idempotency-Key chống trừ trùng khi rớt mạng và nhận đẩy OTP tự động qua webhook_url.",
+        summary: "Thuê 1 số điện thoại mới từ kho số sim_version (1..V_max, tự động lọc số ZIN nếu gói có check_zin=true). Hỗ trợ chạy đa luồng, tùy chọn truyền Idempotency-Key chống trừ trùng khi rớt mạng và nhận đẩy OTP tự động qua webhook_url.",
         usageRules: [
           "Hỗ trợ tùy chọn header Idempotency-Key (8..128 ký tự): nếu bỏ trống vẫn tạo đơn bình thường; nếu gửi kèm sẽ khóa chống trừ trùng 24h (gửi lặp cùng key nhưng khác body trả 422 IDEMPOTENCY_PAYLOAD_MISMATCH).",
           "Body JSON chỉ chấp nhận đúng 2 trường: sim_version và webhook_url (không truyền network; truyền thêm trường lạ sẽ bị từ chối 422 VALIDATION_ERROR).",
@@ -2032,7 +2031,7 @@
   "balance": 250000
 }`,
         fields: [
-          { name: "order_id / phone", type: "string", desc: "Mã đơn chuẩn SFAST (SIM-DDMM-XXXXXX) và số điện thoại đã cấp sẵn sàng nhập vào Shopee." },
+          { name: "order_id / phone", type: "string", desc: "Mã đơn (SIM-DDMM-XXXXXX) và số điện thoại nhận OTP: số Việt Nam trả đủ 10 số có 0 ở đầu (VD: 0987654321 — nếu ứng dụng cần bỏ số 0 đầu thì lấy phone[1:]); số Quốc tế trả kèm +<mã_vùng> (VD: +6283192154196)." },
           { name: "is_reclaim", type: "boolean", desc: "Bật đồng nhất true trên toàn bộ đơn thuộc kho Lấy Lại Được (reclaim: true); false với kho chỉ cấp số ZIN." },
           { name: "expires_at / remaining_seconds / poll_interval_seconds", type: "integer", desc: "Mốc hết hạn Unix timestamp (giây, không phụ thuộc múi giờ máy chủ), số giây còn lại (360s) và nhịp poll khuyến nghị (4s)." },
           { name: "rehire_supported / rehire_window_seconds", type: "boolean / integer", desc: "Cờ báo số này có hỗ trợ thuê lại số cũ trong 1800 giây (30 phút) hay không." },
@@ -2043,16 +2042,16 @@
           { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Số dư TK Chính không đủ thanh toán giá gói SIM.", retry: "Dừng gọi ngay và nạp thêm số dư TK Chính trước khi tiếp tục." },
           { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
           { code: "CONCURRENT_LIMIT", status: 429, retryable: true, desc: "Tài khoản đang đạt giới hạn số phiên thuê SIM chờ OTP đồng thời.", retry: "Đợi các đơn hiện tại hoàn tất rồi thử lại." },
-          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu tạo đơn quá nhanh hoặc tạm nghỉ bảo vệ kho số do nhiều phiên liên tiếp hết giờ chưa phát sinh mã OTP.", retry: "Đọc header Retry-After, kiểm tra lại luồng gửi mã trên ứng dụng đích rồi gọi lại." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu quá nhanh so với nhịp cho phép.", retry: "Đọc header Retry-After và chờ đúng số giây trước khi gọi lại." },
           { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "Có lỗi tạm thời xảy ra (đã tự động hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
           { code: "TOKEN_INFLIGHT_LIMIT", status: 429, retryable: true, desc: "Đang có yêu cầu tìm số khác chạy song song trên cùng tài khoản.", retry: "Chờ yêu cầu tìm số trước trả kết quả rồi gọi tiếp." },
-          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng tìm số toàn hệ thống đang xử lý tối đa yêu cầu đồng thời.", retry: "Chờ 5 giây rồi gọi lại." },
-          { code: "SERVICE_WARMING_UP", status: 503, retryable: true, desc: "Bộ lọc kiểm tra số ZIN đang khởi động hoặc làm mới phiên.", retry: "Chờ 5 giây rồi gọi lại." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Hệ thống đang bận xử lý tạm thời.", retry: "Chờ vài giây theo Retry-After rồi gọi lại." },
+          { code: "SERVICE_WARMING_UP", status: 503, retryable: true, desc: "Hệ thống đang bận xử lý tạm thời.", retry: "Chờ vài giây theo Retry-After rồi gọi lại." },
           { code: "INVALID_IDEMPOTENCY_KEY", status: 400, retryable: false, desc: "Có truyền header Idempotency-Key nhưng độ dài nằm ngoài khoảng 8..128 ký tự.", retry: "Truyền chuỗi khóa hợp lệ từ 8 đến 128 ký tự hoặc bỏ trống header." },
           { code: "IDEMPOTENCY_IN_FLIGHT", status: 409, retryable: true, desc: "Request với cùng Idempotency-Key đang được xử lý.", retry: "Chờ 5 giây theo Retry-After để yêu cầu đầu tiên xử lý xong rồi kiểm tra lại với cùng Idempotency-Key." },
           { code: "IDEMPOTENCY_PAYLOAD_MISMATCH", status: 422, retryable: false, desc: "Dùng lại Idempotency-Key cũ nhưng gửi body JSON khác.", retry: "Tạo UUID Idempotency-Key mới cho mỗi đơn mới." },
           { code: "INVALID_VERSION", status: 404, retryable: false, desc: "Mã sim_version nằm ngoài trần kho số V1..V_max của hệ thống.", retry: "Gọi GET /api/v2/sim/packages để lấy danh sách sim_version hợp lệ." },
-          { code: "PAYLOAD_TOO_LARGE", status: 413, retryable: false, desc: "Kích thước body JSON vượt quá giới hạn 64KB.", retry: "Chỉ gửi đúng 2 trường JSON gọn nhẹ theo schema." },
+          { code: "PAYLOAD_TOO_LARGE", status: 413, retryable: false, desc: "Kích thước body JSON vượt quá giới hạn cho phép.", retry: "Chỉ gửi đúng 2 trường JSON gọn nhẹ theo schema." },
           { code: "UNSUPPORTED_MEDIA_TYPE", status: 415, retryable: false, desc: "Thiếu hoặc sai header Content-Type: application/json.", retry: "Đặt đúng header Content-Type: application/json." },
           { code: "CLIENT_DISCONNECTED", status: 400, retryable: false, desc: "Kết nối mạng phía client bị ngắt trước khi gửi xong body.", retry: "Kiểm tra kết nối mạng và gửi lại kèm cùng Idempotency-Key." },
           { code: "INTERNAL_ERROR", status: 500, retryable: true, desc: "Lỗi hệ thống tạm thời.", retry: "Chờ vài giây rồi gửi lại kèm cùng Idempotency-Key." }
@@ -2076,7 +2075,7 @@
         summary: "Kiểm tra trạng thái đơn thuê SIM theo thời gian thực. Trả về kênh nhận mã (otp_source: 'sms' | 'voice' | null), mã OTP chính (otp_code), danh sách đa mã (all_otps[]), cờ có ghi âm cuộc gọi (has_audio, audio_endpoint) và bộ đếm thời gian (expires_at, remaining_seconds, poll_interval_seconds). Mặc định không tải file ghi âm ngầm giúp phản hồi tức thì dưới 5ms.",
         usageRules: [
           "Kiểm tra lặp lại mỗi 4–5 giây/lần (theo poll_interval_seconds và header Retry-After: 4) trong tối đa 6 phút (360s) cho đến khi order_status là SUCCESS hoặc TIMEOUT (quá 6 phút tự động hoàn 100% tiền về TK Chính).",
-          "Khi đơn nhận cuộc gọi OTP (otp_source: 'voice', has_audio: true): hệ thống trả kết quả ngay lập tức; khi khách cần nghe hoặc xử lý âm thanh, gọi tiếp GET audio_endpoint để tải file .ogg (hoặc truyền ?decode_ai=1 nếu muốn nhờ AI đọc thử sang ai_candidates[])."
+          "Khi đơn nhận cuộc gọi OTP (otp_source: 'voice', has_audio: true): hệ thống trả kết quả ngay lập tức; khi cần nghe cuộc gọi, gọi tiếp GET audio_endpoint để tải file .ogg (hoặc truyền ?decode_ai=1 nếu muốn nhờ AI đọc thử sang ai_candidates[])."
         ],
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn thuê SIM trả về từ POST /orders (VD: SIM-2311-849201)." },
@@ -2232,7 +2231,7 @@
         usageRules: [
           "Chỉ gọi khi GET /api/v2/sim/orders/{order_id} trả về has_audio: true.",
           "Phản hồi là binary stream (Content-Type: audio/ogg), cần đọc dạng bytes (resp.content / arrayBuffer).",
-          "Hệ thống tự động lưu đệm file .ogg sạch trong 10 phút theo order_id để phục vụ tức thì mà không tải lặp từ nguồn."
+          "File .ogg được làm sạch metadata và tối ưu sẵn sàng phát hoặc nhận diện giọng nói."
         ],
         params: [
           { loc: "Path", name: "order_id", type: "string", req: "Bắt buộc", desc: "Mã đơn có has_audio=true (VD: SIM-2311-849201)." }
@@ -2260,7 +2259,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         ],
         errors: [
           { code: "AUDIO_NOT_AVAILABLE", status: 404, retryable: false, desc: "Đơn chỉ có SMS văn bản hoặc chưa có cuộc gọi.", retry: "Kiểm tra trường has_audio=true trong GET /orders/{order_id} trước khi tải." },
-          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Luồng xử lý âm thanh đang bận phục vụ tối đa yêu cầu đồng thời.", retry: "Chờ theo header Retry-After (3s) rồi thử tải lại." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Hệ thống đang bận xử lý tạm thời.", retry: "Chờ theo header Retry-After (3s) rồi thử tải lại." },
           { code: "AUDIO_STREAM_FAILED", status: 502, retryable: true, desc: "Không thể tải luồng ghi âm cuộc gọi tại thời điểm này.", retry: "Chờ 2–3 giây rồi thử tải lại." }
         ]
       },
@@ -2273,7 +2272,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         catName: "Lịch Sử & Webhook",
         method: "GET",
         path: "/api/v2/sim/orders",
-        samplePath: "/api/v2/sim/orders?status=SUCCESS&limit=20&offset=0",
+        samplePath: "/api/v2/sim/orders?status=SUCCESS&limit=20",
         name: "Xem Lịch Sử Đơn Thuê SIM",
         scope: "sim:read",
         authRequired: true,
@@ -2289,7 +2288,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Query", name: "status", type: "string", req: "Tùy chọn", desc: "Lọc theo trạng thái đơn: PENDING, SUCCESS, TIMEOUT, hoặc CLOSED." },
           { loc: "Query", name: "limit", type: "integer (1..100)", req: "Tùy chọn", desc: "Số bản ghi tối đa mỗi trang (mặc định 20, tối đa 100)." },
           { loc: "Query", name: "before_order_id", type: "string", req: "Tùy chọn", desc: "Con trỏ phân trang nhanh không trượt dòng: truyền giá trị next_before_order_id của trang trước (VD: SIM-2311-849201)." },
-          { loc: "Query", name: "offset", type: "integer (0..5000)", req: "Tùy chọn", desc: "Vị trí bắt đầu phân trang truyền thống (mặc định 0, tối đa 5000; bỏ qua khi đã dùng before_order_id)." }
+          { loc: "Query", name: "offset", type: "integer", req: "Tùy chọn", desc: "Vị trí bắt đầu phân trang cơ bản (khuyên dùng con trỏ before_order_id khi xem lịch sử sâu)." }
         ],
         billingNote: "Không tốn phí. Dùng để đối soát lịch sử giao dịch và trạng thái hoàn tiền trên tool.",
         requestBodySample: null,
@@ -2333,7 +2332,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         ],
         errors: [
           { code: "INVALID_STATUS_FILTER", status: 422, retryable: false, desc: "Truyền status ngoài 4 giá trị PENDING, SUCCESS, TIMEOUT, CLOSED.", retry: "Chỉ truyền 1 trong 4 trạng thái hợp lệ hoặc bỏ trống." },
-          { code: "VALIDATION_ERROR", status: 422, retryable: false, desc: "Truyền limit ngoài 1..100, offset ngoài 0..5000 hoặc before_order_id sai định dạng SIM-....", retry: "Chỉnh lại tham số limit (1..100), offset (0..5000) hoặc truyền đúng mã đơn SIM-...." }
+          { code: "VALIDATION_ERROR", status: 422, retryable: false, desc: "Tham số limit, offset hoặc định dạng before_order_id (SIM-...) không hợp lệ.", retry: "Kiểm tra lại limit (1..100), dùng con trỏ before_order_id nếu lật lịch sử sâu." }
         ]
       },
       {
@@ -2350,10 +2349,10 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         scope: "X-SFAST-Signature (HMAC-SHA256)",
         authRequired: false,
         idempotency: false,
-        rateCost: "Push tự động · Timeout kết nối 2.5s / đọc 4.0s · Retry 2s, 10s, 30s",
+        rateCost: "Push tự động · Thử lại tối đa 3 lần khi lỗi kết nối",
         summary: "Khi tạo đơn (POST /orders) hoặc thuê lại (POST /rehire) có truyền webhook_url, ngay khi có mã OTP hoặc đơn kết thúc, SFAST sẽ tự động bắn HTTP POST tới webhook_url kèm chữ ký HMAC-SHA256 trong header X-SFAST-Signature: t=<ts>,v1=<hex>.",
         usageRules: [
-          "Server nhận Webhook của Sếp cần trả về HTTP 2xx (200..299) với thời gian kết nối tối đa 2.5 giây và đọc phản hồi tối đa 4.0 giây. Nếu quá hạn hoặc trả mã lỗi khác 2xx, SFAST tự động retry tối đa 3 lần với chu kỳ backoff 2 giây -> 10 giây -> 30 giây.",
+          "Server nhận Webhook cần phản hồi nhanh HTTP 2xx (200..299); nếu lỗi kết nối hoặc trả mã khác 2xx, hệ thống tự động thử gửi lại tối đa 3 lần.",
           "Chống xử lý trùng lặp: Mỗi sự kiện gắn kèm header X-SFAST-Delivery-Id: whd_<id>_<order_id> giữ nguyên xuyên suốt các lần retry để server của Sếp đối chiếu idempotency.",
           "Cách xác minh chữ ký chống giả mạo: Tách t=<ts> và v1=<hex> từ header X-SFAST-Signature, tính expected = HMAC_SHA256(hmac_secret, f'{ts}.{raw_body_str}') và so sánh bằng hằng thời gian (hmac.compare_digest)."
         ],
@@ -2364,7 +2363,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Webhook Header", name: "X-SFAST-Signature", type: "string", req: "SFAST gửi", desc: "Định dạng chuẩn: t=<ts>,v1=<hex> với <hex> = HMAC-SHA256(secret, f'{ts}.{raw_body_str}')." },
           { loc: "Webhook Header", name: "User-Agent", type: "string", req: "SFAST gửi", desc: "SFAST-Webhook/2.0 (Content-Type: application/json; charset=utf-8)." }
         ],
-        billingNote: "Hoàn toàn miễn phí. Outbound Webhook chỉ chấp nhận domain hoặc địa chỉ IP công khai hợp lệ (chặn localhost / IP nội bộ), timeout kết nối 2.5s / đọc phản hồi 4.0s và tự động retry theo lịch 2s -> 10s -> 30s.",
+        billingNote: "Hoàn toàn miễn phí. Outbound Webhook chỉ chấp nhận domain hoặc địa chỉ IP công khai hợp lệ (chặn localhost / IP nội bộ) và tự động thử lại tối đa 3 lần khi kết nối lỗi.",
         requestBodySample: null,
         responseType: "json",
         responseSample: `{
@@ -2410,7 +2409,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { name: "Body JSON", type: "object", desc: "Cấu trúc JSON giống hệt phản hồi của GET /api/v2/sim/orders/{order_id} (gồm order_id, order_status, phone, otp_source, otp_code, all_otps, has_audio, audio_endpoint, refunded, message)." }
         ],
         errors: [
-          { code: "INVALID_WEBHOOK_URL", status: 400, retryable: false, desc: "webhook_url quá 512 ký tự hoặc không dùng giao thức http/https.", retry: "Truyền URL đầy đủ bắt đầu bằng https:// hoặc http:// (<= 512 ký tự)." },
+          { code: "INVALID_WEBHOOK_URL", status: 400, retryable: false, desc: "webhook_url không hợp lệ hoặc không dùng giao thức http/https.", retry: "Truyền URL đầy đủ, ngắn gọn bắt đầu bằng https:// hoặc http://." },
           { code: "WEBHOOK_SSRF_BLOCKED", status: 400, retryable: false, desc: "webhook_url trỏ vào localhost hoặc dải IP nội bộ.", retry: "Chỉ sử dụng tên miền hoặc IP công khai hợp lệ." },
           { code: "WEBHOOK_DNS_FAILED", status: 400, retryable: false, desc: "Tên miền trong webhook_url không thể phân giải DNS.", retry: "Kiểm tra lại cấu hình DNS của tên miền nhận Webhook." }
         ]
@@ -2686,7 +2685,7 @@ public static bool VerifySfastWebhook(string rawBody, string ts, string v1Hex, s
         Encoding.UTF8.GetBytes(v1Hex), Encoding.UTF8.GetBytes(expected));
 }`;
         }
-        return `# SFAST tự động bắn POST tới webhook_url của Sếp (Timeout 6s, Retry 2s -> 10s -> 30s):
+        return `# SFAST tự động bắn POST tới webhook_url của Sếp (tự thử lại tối đa 3 lần khi lỗi kết nối):
 curl -X POST "${fullUrl}" \\
   -H "Content-Type: application/json; charset=utf-8" \\
   -H "User-Agent: SFAST-Webhook/2.0" \\
@@ -2992,8 +2991,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`;
               <div class="card-path-line">${escapeHtml(pathText)}</div>
               <div class="card-row-bottom">
                 <div class="card-tags">
-                  <span class="tag-badge tag-scope">🎯 ${escapeHtml(item.scope)}</span>
-                  ${idemBadge}
+                  ${idemBadge || `<span class="tag-badge">${escapeHtml(item.catName)}</span>`}
                 </div>
                 <button type="button" class="card-cmd-badge" onclick="copyText('${escapeHtml(pathText)}', 'Đã copy đường dẫn ${escapeHtml(pathText)}!', event, this)">Copy Path</button>
               </div>
@@ -3092,7 +3090,11 @@ while time.time() < deadline + 5:
                   </tr>
                   <tr>
                     <td><strong>Lấy API Key</strong></td>
-                    <td>Gõ lệnh <code>/api</code> trong chat riêng với Bot Telegram ➔ Bấm <strong>➕ Tạo Key Mới</strong> rồi bấm <strong>📋 Sao chép API Key</strong> để dán vào <code>YOUR_API_KEY</code> trên tool (tối đa 3 Key / tài khoản; hỗ trợ <strong>✏️ Đặt tên Key</strong> và khóa cứng IP VPS tại <strong>🛡️ IP Whitelist</strong>).</td>
+                    <td>Gõ lệnh <code>/api</code> trong chat riêng với Bot Telegram ➔ Bấm <strong>➕ Tạo Key Mới</strong> rồi bấm <strong>📋 Sao chép API Key</strong> để dán vào <code>YOUR_API_KEY</code> trên tool (hỗ trợ <strong>✏️ Đặt tên Key</strong> và khóa cứng IP VPS tại <strong>🛡️ IP Whitelist</strong>).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Định dạng SĐT</strong></td>
+                    <td>Số Việt Nam trả đủ 10 số có <code>0</code> ở đầu (VD: <code>0987654321</code> — nếu ứng dụng đích cần bỏ số <code>0</code> đầu thì lấy <code>phone[1:]</code>). Số Quốc tế trả kèm mã vùng <code>+&lt;mã_vùng&gt;</code> (VD: <code>+6283192154196</code>).</td>
                   </tr>
                   <tr>
                     <td><strong>Xác thực mặc định</strong></td>
@@ -3298,8 +3300,8 @@ while time.time() < deadline + 5:
       const authSwitcherHtml = item.authRequired
         ? `
           <div class="auth-switcher-bar">
-            <button type="button" class="auth-mode-btn ${activeAuthMode === 'bearer' ? 'active' : ''}" data-auth="bearer" onclick="switchAuthMode('bearer')">🔑 Mode 1: Bearer</button>
-            <button type="button" class="auth-mode-btn ${activeAuthMode === 'hmac' ? 'active' : ''}" data-auth="hmac" onclick="switchAuthMode('hmac')">🔐 Mode 2: HMAC-SHA256</button>
+            <button type="button" class="auth-mode-btn ${activeAuthMode === 'bearer' ? 'active' : ''}" data-auth="bearer" onclick="switchAuthMode('bearer')">🔑 Bearer Token (Mặc định)</button>
+            <button type="button" class="auth-mode-btn ${activeAuthMode === 'hmac' ? 'active' : ''}" data-auth="hmac" onclick="switchAuthMode('hmac')">🔐 Chữ ký HMAC (Tùy chọn)</button>
           </div>
         `
         : `<span class="tag-badge tag-ok">${item.kind === 'webhook' ? '🔐 Verify X-SFAST-Signature' : '🌐 Public · Không cần Token'}</span>`;
@@ -3474,7 +3476,6 @@ while time.time() < deadline + 5:
             <button type="button" class="btn-copy-code" onclick="copyCurrentEndpointUrl()">📋 Copy URL</button>
           </div>
           <div class="inspector-meta-row">
-            <span class="tag-badge tag-scope">🎯 Scope: ${escapeHtml(item.scope)}</span>
             <span class="tag-badge">⚡ ${escapeHtml(item.rateCost)}</span>
             ${item.idempotency ? '<span class="tag-badge tag-idem">🔑 Hỗ trợ Idempotency-Key</span>' : ''}
           </div>
@@ -3653,14 +3654,14 @@ while time.time() < deadline + 5:
         `2. \`GET ${base}/api/v2/sim/account/balance\` — Xem số dư TK Chính (\`balance\`, \`balance_formatted\`).`,
         `3. \`GET ${base}/api/v2/sim/packages\` — Lấy bảng giá & danh sách kho số đang mở (\`sim_version\` từ \`1..max_package_version\`, \`price\`, \`check_zin\`, \`reclaim\`, \`country\`, \`quality_rate_today\`; hỗ trợ lọc tùy chọn \`?country=VN|foreign|<ISO>&check_zin=true|false\`).`,
         `4. \`GET ${base}/api/v2/sim/otp-status\` — Xem Top 10 kho số đang về OTP nhanh nhất.`,
-        `5. \`POST ${base}/api/v2/sim/orders\` — Thuê 1 số điện thoại Shopee mới. Body JSON chỉ gửi \`{"sim_version": 1}\` (hoặc kèm \`"webhook_url": "https://..."\`). Phản hồi \`201 Created\` trả ngay \`order_id\`, \`phone\`, \`price\`, \`balance_after\` (số dư TK Chính còn lại), \`is_reclaim\`, \`rehire_supported\`, \`expires_at\` (Unix giây), \`remaining_seconds\` (360), \`poll_interval_seconds\` (4).`,
+        `5. \`POST ${base}/api/v2/sim/orders\` — Thuê 1 số điện thoại Shopee mới. Body JSON chỉ gửi \`{"sim_version": 1}\` (hoặc kèm \`"webhook_url": "https://..."\`). Phản hồi \`201 Created\` trả ngay \`order_id\`, \`phone\` (VN 10 số bắt đầu bằng 0 như \`0987654321\`, bỏ 0 đầu bằng \`phone[1:]\`; Quốc tế kèm \`+<mã_vùng>\` như \`+6283192154196\`), \`price\`, \`balance_after\` (số dư TK Chính còn lại), \`is_reclaim\`, \`rehire_supported\`, \`expires_at\` (Unix giây), \`remaining_seconds\` (360), \`poll_interval_seconds\` (4).`,
         `6. \`GET ${base}/api/v2/sim/orders/{order_id}\` — Kiểm tra trạng thái đơn & lấy mã OTP (gọi lặp lại mỗi 4–5 giây/lần trong tối đa 6 phút = 360s):`,
         `   - \`order_status == "PENDING"\`: Đang chờ OTP (có header \`Retry-After: 4\`).`,
         `   - \`order_status == "SUCCESS"\`: Đã có OTP! Kiểm tra \`otp_source\` (\`"sms"\` hoặc \`"voice"\`), \`otp_code\` (mã chính), \`all_otps\` (mảng toàn bộ mã tách được), \`sms_content\`. Nếu là cuộc gọi (\`has_audio == true\`), gọi tiếp \`GET ${base}/api/v2/sim/orders/{order_id}/audio\` để tải file âm thanh \`.ogg\` (hoặc truyền \`?decode_ai=1\` để nhờ AI đọc thử sang \`ai_candidates[]\`).`,
         `   - \`order_status\` là \`"TIMEOUT"\` hoặc \`"CLOSED"\`: Đơn đã kết thúc và tự động hoàn 100% tiền (\`refunded: true\`, \`balance_after\` trả số dư mới nhất).`,
         `7. \`POST ${base}/api/v2/sim/orders/{order_id}/rehire\` — Thuê lại đúng số điện thoại cũ trong vòng 30 phút (1800 giây) cho đơn đã \`SUCCESS\` có \`rehire_supported == true\`. Sinh mã \`order_id\` MỚI để poll tiếp.`,
         `8. \`GET ${base}/api/v2/sim/orders/{order_id}/audio\` — Tải luồng nhị phân \`audio/ogg\` theo yêu cầu khi \`has_audio == true\`.`,
-        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&before_order_id=SIM-...\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`; hỗ trợ phân trang con trỏ \`before_order_id\` qua \`next_before_order_id\` hoặc \`offset\` \`0..5000\`), mỗi bản ghi trả sẵn \`otp_source\`, \`otp_code\`, \`has_audio\`, \`refunded\`.`,
+        `9. \`GET ${base}/api/v2/sim/orders?status=SUCCESS&limit=20&before_order_id=SIM-...\` — Lịch sử đơn thuê SIM qua API (\`PENDING\`, \`SUCCESS\`, \`TIMEOUT\`, \`CLOSED\`; khuyên dùng phân trang con trỏ \`before_order_id\` qua \`next_before_order_id\`), mỗi bản ghi trả sẵn \`otp_source\`, \`otp_code\`, \`has_audio\`, \`refunded\`.`,
         `10. Outbound Webhook (Tùy chọn): Khi truyền \`webhook_url\`, SFAST tự động bắn \`POST\` kèm header \`X-SFAST-Event\` (\`sim.order.otp_received\` | \`sim.order.timeout\`), \`X-SFAST-Delivery-Id\` (\`whd_<id>_<order_id>\` chống nhận trùng khi retry) và chữ ký \`X-SFAST-Signature: t=<ts>,v1=<hex>\` tính bằng \`HMAC_SHA256(YOUR_SECRET_KEY, f"{ts}.{raw_body}")\`.`,
         ``,
         `## 2. QUY TẮC XỬ LÝ MÃ LỖI HTTP & RETRY TRÊN TOOL`,
