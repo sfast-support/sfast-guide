@@ -8,10 +8,10 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Sfast Guide v2.0 — Hướng Dẫn Sử Dụng 22 Chức Năng &amp; Public API</title>
+  <title>Sfast Guide v2.0 — Hướng Dẫn Sử Dụng 23 Chức Năng &amp; Public API</title>
   <meta name="description"
-    content="Sổ tay tra cứu thế hệ mới: 22 chức năng SFast Bot tự động &amp; Cổng Tài Liệu Public API v2.0. Giao diện Master-Detail trên PC và Native Bottom Sheet trên Mobile.">
-  <!-- SFAST Official Guide — Updated 2026-11-08 -->
+    content="Sổ tay tra cứu thế hệ mới: 23 chức năng SFast Bot tự động &amp; Cổng Tài Liệu Public API v2.0. Giao diện Master-Detail trên PC và Native Bottom Sheet trên Mobile.">
+  <!-- SFAST Official Guide — Updated 2026-12-15 -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1477,6 +1477,7 @@
             <button class="nav-link-btn" onclick="openSupportGroup()">👥 Nhóm Hỗ Trợ</button>
             <button class="nav-link-btn" onclick="openAdminSupport()">💬 Admin Hỗ Trợ</button>
             <button class="nav-link-btn" onclick="useFeatureNow('reg')">🚀 Tạo ACC</button>
+            <button class="nav-link-btn" onclick="useFeatureNow('buyacc')">🛒 Mua ACC</button>
             <button class="nav-link-btn" onclick="useFeatureNow('sim')">📱 Thuê SĐT</button>
           </nav>
           <button class="btn-icon" id="theme-toggle-btn" title="Chuyển đổi Sáng / Tối" onclick="toggleTheme()">
@@ -1490,16 +1491,16 @@
         <div class="search-wrapper">
           <span class="search-icon-left">🔍</span>
           <input type="text" id="search-input" class="search-input"
-            placeholder="Tìm kiếm nhanh 22 chức năng (tên, lệnh /reg, /sim, /api, cú pháp, ví dụ...)" autocomplete="off">
+            placeholder="Tìm kiếm nhanh 23 chức năng (tên, lệnh /reg, /buyacc, /sim, /api, cú pháp, ví dụ...)" autocomplete="off">
           <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()">✕</button>
         </div>
 
         <div class="filter-bar-unified">
           <!-- CATEGORY TABS -->
           <div class="cat-scroll-container" id="category-scroll">
-            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (22)</button>
+            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (23)</button>
             <button class="cat-pill" data-cat="cat_1" onclick="selectCategory('cat_1', this)">1. Tạo Acc & SIM
-              (4)</button>
+              (5)</button>
             <button class="cat-pill" data-cat="cat_2" onclick="selectCategory('cat_2', this)">2. Quản Lý Email
               (3)</button>
             <button class="cat-pill" data-cat="cat_3" onclick="selectCategory('cat_3', this)">3. Cookie & Kiểm Tra
@@ -1517,7 +1518,7 @@
             <button class="filter-pill" data-filter="km" onclick="selectWalletFilter('km', this)">🎁 Hỗ trợ TK KM
               (17)</button>
             <button class="filter-pill" data-filter="main" onclick="selectWalletFilter('main', this)">💰 Chỉ TK Chính
-              (5)</button>
+              (6)</button>
             <button class="filter-pill" data-filter="combo" onclick="selectWalletFilter('combo', this)">💎 Có
               Combo</button>
           </div>
@@ -1558,6 +1559,7 @@
               <div class="rule-subcard-title">💰 Nhóm Dùng TK Chính</div>
               <div class="rule-chips-wrap">
                 <button class="rule-chip chip-main" onclick="selectFeature('01')">#01 Tạo ACC</button>
+                <button class="rule-chip chip-main" onclick="selectFeature('01b')">#01b Mua ACC Có Sẵn</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('02')">#02 Thuê SĐT Shopee</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('03')">#03 Thuê SIM TikTok</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('19')">#19 Gói Combo</button>
@@ -1659,7 +1661,7 @@
       <!-- LEFT: MASTER CARDS LIST -->
       <section class="master-list-panel">
         <div class="master-list-header">
-          <span id="results-count">Hiển thị: 22 / 22 chức năng</span>
+          <span id="results-count">Hiển thị: 23 / 23 chức năng</span>
           <span style="font-size: 11.5px; font-weight: 500;">Bấm thẻ để xem chi tiết ➔</span>
         </div>
         <div id="master-cards-list"></div>
@@ -1798,6 +1800,28 @@
         "outputFormat": "• Kết quả bàn giao: Danh sách tài khoản tạo thành công gồm Cookie SPC_ST, SPC_F, Số điện thoại, Mật khẩu đăng nhập và Thời gian tạo tài khoản trực tiếp trên màn hình bot.\n• Quản lý tài khoản: Xem lại danh sách tài khoản đã tạo kèm thời gian tạo mọi lúc bằng lệnh /myacc hoặc bấm nút [📋 ACC Đã Tạo].",
         "example": "• Ví Dụ 1 (Gói Mặc Định — 4,000 VNĐ/acc): Sếp cần tạo nhanh 5 nick mới ➔ Gõ /reg 5 (hoặc gõ /reg rồi bấm nút [🔸 5 Acc]) ➔ Tổng phí 20,000 VNĐ, Bot tự động chạy và bàn giao 5 tài khoản kèm Cookie SPC_ST, SĐT, Mật khẩu.\n• Ví Dụ 2 (Chọn Kho SIM V30 — 4,100 VNĐ/acc): Sếp xem trong /sim thấy gói V30 giá 3,100 VNĐ đang nhạy OTP ➔ Gõ /reg v30 5 ➔ Đơn giá = 3,100 + 1,000 phí tài nguyên = 4,100 VNĐ/acc (Tổng 5 acc = 20,500 VNĐ) ➔ Bot tự thuê đúng kho V30 và tạo 5 acc tự động.\n• Ví Dụ 3 (Chạy Đa Phiên Gói A — 700 VNĐ/lượt): Sếp gửi lần lượt /regsdt 0901111111 và /regsdt 0902222222 ➔ Khi nhận mã OTP cho số nào, Sếp gõ /otp 0901111111 654321 ➔ Bot gán chính xác và bàn giao acc ngay.\n• Ví Dụ 4 (Chọn Kho SIM V30 + Proxy riêng — 4,100 VNĐ/acc): Sếp có 3 proxy riêng ➔ Gõ /regproxy v30 rồi dán mỗi dòng 1 proxy ➔ Bot kiểm tra proxy, chạy song song 3 acc, tổng phí dự kiến 12,300 VNĐ (3 × 4,100).",
         "notes": "• Loại ví thanh toán: Chỉ thanh toán bằng TK Chính (không trừ TK Khuyến Mãi). Gói Mặc Định (/reg, /reg 5) là gói duy nhất hỗ trợ ưu tiên trừ Lượt Free; chế độ Chọn Kho SIM (/reg v30 5) và các gói dùng SĐT / Proxy riêng chỉ trừ TK Chính.\n• Chính sách hoàn tiền (Chờ OTP tối đa 6 phút):\n  ▸ Chưa có OTP (kho hết số, lỗi kết nối trước OTP, gói Mặc Định & Gói C hết 6 phút chờ) ➔ Hoàn 100% về TK Chính (hoặc hoàn lại 1 Lượt Free nếu dùng Lượt Free ở Gói Mặc Định).\n  ▸ Chọn Kho SIM Thủ Công (/reg v30 5 & /regproxy v30): Kho hết số hoặc lỗi trước khi chờ OTP ➔ Hoàn 100% về TK Chính. Đã cấp số nhưng hết 6 phút không có OTP ➔ Hệ thống tự hủy đơn SIM và trừ 200 VNĐ phí tài nguyên, hoàn phần còn lại về TK Chính.\n  ▸ Đã có OTP từ kho SIM nhưng gặp lỗi (mã sai định dạng, lỗi khởi tạo bước cuối, hoặc Proxy riêng ở Gói C / Kho SIM + Proxy riêng mất kết nối sau khi có OTP) ➔ Hoàn 100% vào TK Khuyến Mãi (nếu dùng Lượt Free ở Gói Mặc Định ➔ hoàn giá gói Mặc Định vào TK Khuyến Mãi).\n  ▸ Gói A (SĐT riêng + Proxy hệ thống): Lỗi kết nối hệ thống ➔ Hoàn 100% về TK Chính; Sếp tự hủy (/huyreg), hết 6 phút chờ, SĐT không hợp lệ hoặc mã OTP sai/hết hạn ➔ Trừ 200 VNĐ phí tài nguyên, hoàn phần còn lại về TK Chính.\n  ▸ Gói B (SĐT + Proxy riêng): Sếp tự hủy (/huyreg), hết 6 phút chờ, SĐT không hợp lệ, mã OTP sai/hết hạn hoặc Proxy riêng mất kết nối giữa chừng ➔ Trừ 200 VNĐ phí tài nguyên, hoàn phần còn lại về TK Chính.\n  ▸ Proxy riêng lỗi đầu vào: Không kết nối được trước khi cấp số ➔ Hệ thống báo ngay và chưa trừ phí.\n  ▸ Không hoàn phí (gói dùng SIM hệ thống): Tự hủy sau khi đã cấp số · Shopee báo mã OTP hết hạn · Acc đã tạo xong (không bảo hành điều kiện lưu voucher hoặc mất liên kết số về sau).\n• Lưu ý vận hành acc an toàn:\n  ▸ Sếp nên tạo thử vài acc để check chất lượng trước khi tạo số lượng lớn.\n  ▸ Không nên đăng nhập cùng lúc nhiều tài khoản trên nhiều thiết bị giống nhau trong thời gian ngắn để tránh bị Shopee quét khóa bất thường.\n  ▸ Chỉ liên kết email khi đã đăng nhập vào thiết bị điện thoại thật, tránh liên kết xong để đó không đăng nhập.\n  ▸ Các kho số hiện khá khan hiếm nên tỷ lệ mất liên kết số sau khi reg có thể phát sinh, các Sếp cân nhắc khi sử dụng.\n  ▸ 💡 Mẹo ngâm: Nên đăng nhập và để acc \"ngâm\" ít nhất 12–24h trước khi đặt đơn để tăng độ uy tín và giảm tối đa tỷ lệ bị Shopee hạn chế."
+      },
+      {
+        "id": "01b",
+        "name": "Mua ACC Shopee Có Sẵn",
+        "icon": "🛒",
+        "cat": "cat_1",
+        "catName": "Tạo Acc & SIM",
+        "price": "Từ 4,000 VNĐ / acc",
+        "shortPrice": "Từ 4,000 VNĐ",
+        "walletType": "main",
+        "walletLabel": "💰 Chỉ TK Chính",
+        "comboSupport": false,
+        "comboLabel": "Giao Tức Thì",
+        "billingType": "Kiểm định Live trước khi giao",
+        "payload": "buyacc",
+        "command": "/buyacc",
+        "purpose": "Kho tài khoản Shopee tạo sẵn đa phân loại — mua nhận ngay trong vài giây không cần chờ OTP. Mỗi tài khoản trước khi xuất kho đều được hệ thống tự động kiểm định qua Check ACC theo đúng tiêu chuẩn từng phân loại và tự làm mới Cookie SPC_ST sống nếu hết hạn (lưu hồ sơ đối soát 15 ngày).",
+        "inputFormat": "• 1️⃣ Mở Kệ Kho & Chọn Gói Trực Quan:\n  ▸ Gõ /buyacc (hoặc bấm [🛒 Mua ACC Shopee] / [🛒 Mua ACC Có Sẵn] ở Menu Chính) ➔ Xem bảng phân loại kèm giá, số lượng tồn thực tế và điều kiện kiểm định.\n  ▸ Bấm vào gói muốn mua ➔ Chọn nhanh số lượng [1], [2], [3], [5], [10] hoặc gõ số bất kỳ (tối đa 20 acc/đơn; đơn từ 5 acc trở lên có bước xác nhận an toàn chống bấm nhầm).\n• 2️⃣ Lệnh Mua Nhanh 1 Dòng (Khuyên dùng):\n  ▸ Gõ thẳng /buyacc <mã_loại> <số_lượng> để chốt đơn tức thì (Ví dụ: /buyacc spnew 1 hoặc /buyacc spnew 5).\n  ▸ Gõ /buyacc <mã_loại> (Ví dụ: /buyacc spnew) để mở nhanh thẻ chi tiết phân loại đó.\n• 3️⃣ Lịch Sử Mua, Google Sheet & Chuông Báo Có Hàng:\n  ▸ Gõ /lsmua (hoặc bấm [📜 Lịch Sử Mua]) để xem lại toàn bộ đơn đã mua và tải lại file .txt / .csv trong vòng 15 ngày.\n  ▸ Tự động đồng bộ Google Sheet: Nếu Sếp đã liên kết Google Sheet cá nhân ở /reg ([⚙️ Cấu Hình Nâng Cao]), hệ thống mặc định tự đẩy thông tin acc mới mua lên Sheet (Cột A gắn nhãn [mã_loại] STT để phân biệt rõ với acc tự reg). Có nút [📊 Tự Up GSheet: BẬT/TẮT] để bật/tắt tùy ý.\n  ▸ Đặt chuông khi hết hàng: Bấm [🔔 Báo Tôi Khi Có Hàng] trong chi tiết gói để Bot nhắn riêng báo ngay khi kho vừa bổ sung hàng mới.",
+        "inputSample": "[1. MỞ KỆ KHO TRỰC QUAN]:\n/buyacc\n\n[2. LỆNH MUA NHANH THEO MÃ PHÂN LOẠI]:\nXem chi tiết gói: /buyacc spnew\nMua nhanh 1 acc: /buyacc spnew 1\nMua nhanh 5 acc: /buyacc spnew 5\n\n[3. XEM LỊCH SỬ & TẢI LẠI FILE 15 NGÀY]:\n/lsmua",
+        "outputFormat": "• Bàn giao đầy đủ ngay trên Bot: Xuất trực tiếp Username|Password|SĐT|SPC_F|SPC_ST kèm bảng tổng kết chi phí minh bạch, file .txt đính kèm (từ 1 acc trở lên) và nút xuất file Excel .csv.\n• Tích hợp Google Sheet & Nút hậu mãi 1 chạm: Tự đẩy dữ liệu lên Google Sheet cá nhân (có nút [🔄 Đồng Bộ Lại Lên GSheet] dự phòng nếu mạng Google gián đoạn) kèm nút nối thẳng sang [🛡️ Duyệt QR Login] (/qrlogin), [📧 Thêm Email] (/mail) và [🔑 Đổi Mật Khẩu] (/doipass).",
+        "example": "• Ví Dụ 1 (Mua nhanh 5 acc): Sếp cần 5 nick Shopee có sẵn dùng ngay ➔ Gõ /buyacc spnew 5 ➔ Bấm xác nhận đơn ➔ Hệ thống tự kiểm định đủ điều kiện cả 5 nick, làm mới Cookie SPC_ST sống, gửi kèm file .txt và tự đồng bộ lên Google Sheet cá nhân của Sếp.\n• Ví Dụ 2 (Hẹn giờ báo hàng về): Gói cần mua đang tạm hết ➔ Bấm [🔔 Báo Tôi Khi Có Hàng] ➔ Ngay khi kho vừa lên hàng mới, Bot tự động nhắn tin báo Sếp vào chốt đơn ngay.",
+        "notes": "• Loại ví thanh toán: Chỉ thanh toán bằng TK Chính (không trừ TK Khuyến Mãi, Lượt Free hay Quota Combo).\n• Kiểm định & Hoàn tiền tự động 100%: Hệ thống tạm giữ phí theo số lượng đặt mua rồi mới xuất kho và chạy kiểm định Check ACC từng nick. Nếu kho không đủ acc đạt chuẩn (giao thiếu hoặc lỗi kiểm định) ➔ Hệ thống chỉ thu đúng số acc bàn giao thành công và hoàn ngay 100% phần thiếu về TK Chính.\n• Chính sách bảo hành & lưu trữ 15 ngày: Toàn bộ tài khoản đều đã vượt qua bước kiểm định tự động theo đúng điều kiện của gói ngay trước khi bàn giao (lưu hồ sơ đối soát & lịch sử /lsmua trong 15 ngày rồi tự động xóa), do đó hệ thống không bảo hành phát sinh sau khi xuất kho. Các Sếp nên mua thử 1–2 acc test trước khi mua số lượng lớn.\n• Mẹo vận hành acc bền: Khi liên kết email để ngâm acc nên ưu tiên dùng Gmail hoặc iCloud Mail (/mail); khi đăng nhập trình duyệt PC gặp hỏi quét QR bảo mật có thể duyệt nhanh qua /qrlogin và đổi mật khẩu qua /doipass."
       },
       {
         "id": "02",
@@ -2388,7 +2412,7 @@
         });
 
         // 4. Highlight technical syntax strings in single pass
-        const syntaxRegex = /(SPC_F=xxx\|username\|password|SPC_F=token\|user\|pass|SPC_ST=xxx|Cookie\|Tên\|SĐT\|Địa chỉ|email\|password\|token_auth\|client_key|ip:port:user:pass|\.txt|\bSPC_ST\b|\bSPC_F\b)/g;
+        const syntaxRegex = /(SPC_F=xxx\|username\|password|SPC_F=token\|user\|pass|SPC_ST=xxx|Username\|Password\|SĐT\|SPC_F\|SPC_ST|Cookie\|Tên\|SĐT\|Địa chỉ|email\|password\|token_auth\|client_key|ip:port:user:pass|\.txt|\.csv|\bSPC_ST\b|\bSPC_F\b)/g;
         content = content.replace(syntaxRegex, '<code class="inline-syntax">$1</code>');
 
         // 5. Highlight arrow flow ➔
@@ -2920,8 +2944,12 @@
         }
         const allPill = document.querySelector('.cat-pill[data-cat="all"]');
         if (allPill) allPill.textContent = `Tất cả (${FEATURES_DATA.length})`;
+        const cat1Pill = document.querySelector('.cat-pill[data-cat="cat_1"]');
+        if (cat1Pill) cat1Pill.textContent = `1. Tạo Acc & SIM (${FEATURES_DATA.filter(f => f.cat === 'cat_1').length})`;
+        const mainPill = document.querySelector('.filter-pill[data-filter="main"]');
+        if (mainPill) mainPill.textContent = `💰 Chỉ TK Chính (${FEATURES_DATA.filter(f => f.walletType === 'main').length})`;
         const sInput = document.getElementById('search-input');
-        if (sInput) sInput.placeholder = `Tìm kiếm nhanh ${FEATURES_DATA.length} chức năng (tên, lệnh /reg, /sim, cú pháp, ví dụ...)`;
+        if (sInput) sInput.placeholder = `Tìm kiếm nhanh ${FEATURES_DATA.length} chức năng (tên, lệnh /reg, /buyacc, /sim, cú pháp, ví dụ...)`;
       }
     })();
     renderMasterList();
