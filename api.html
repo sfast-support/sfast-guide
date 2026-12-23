@@ -1838,13 +1838,14 @@
         summary: "Trả về toàn bộ danh sách gói SIM Shopee đang mở (packages[]), giá bán thời gian thực (price, price_formatted), cờ Check Zin (check_zin, mode_label), cờ Lấy Lại Được (reclaim), nhà mạng (network_label), quốc gia (country) và tỷ lệ mã OTP về hôm nay (quality_rate_today) đồng bộ 100% với menu /sim trên Bot.",
         usageRules: [
           "Gọi định kỳ mỗi 30–60 giây để cập nhật bảng giá gói và chọn sim_version có quality_rate_today cao nhất.",
-          "Hỗ trợ lọc nhanh tùy chọn qua query country (VD: ?country=VN, ?country=ID hoặc ?country=foreign để lấy toàn bộ kho số Quốc Tế) và check_zin (?check_zin=true hoặc ?check_zin=false). Nếu bật chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/packages'.",
+          "Hỗ trợ lọc nhanh tùy chọn qua query country (VD: ?country=VN, ?country=ID hoặc ?country=foreign để lấy toàn bộ kho số Quốc Tế), check_zin (?check_zin=true hoặc ?check_zin=false) và include_disabled=true (xem cả kho tạm tắt riêng trên API kèm cờ api_enabled). Nếu bật chữ ký HMAC nâng cao: chỉ ký phần đường dẫn '/api/v2/sim/packages'.",
           "Đồng bộ 100% với menu /sim trên Bot Telegram: trường quality_rate_today và quality_badge (🚀 MÃ SIÊU TỐC, 🔥 MÃ RẤT NHANH, 🎯 MÃ ỔN ĐỊNH) xuất hiện khi kho phát sinh đủ dữ liệu giao dịch trong ngày."
         ],
         params: [
           { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (hoặc X-API-Key: YOUR_API_KEY)." },
           { loc: "Query", name: "country", type: "string", req: "Tùy chọn", desc: "Lọc theo mã quốc gia ISO (VD: VN, ID, KH, TH, PH) hoặc truyền 'foreign' để lấy toàn bộ nhóm kho số Quốc Tế ngoài Việt Nam." },
-          { loc: "Query", name: "check_zin", type: "boolean", req: "Tùy chọn", desc: "Lọc theo chế độ tự động kiểm tra số ZIN chưa đăng ký Shopee (true hoặc false)." }
+          { loc: "Query", name: "check_zin", type: "boolean", req: "Tùy chọn", desc: "Lọc theo chế độ tự động kiểm tra số ZIN chưa đăng ký Shopee (true hoặc false)." },
+          { loc: "Query", name: "include_disabled", type: "boolean", req: "Tùy chọn", desc: "Mặc định false (chỉ trả kho đang mở API). Truyền true để lấy toàn bộ kho kèm cờ api_enabled (true/false)." }
         ],
         billingNote: "Không tốn phí. Tool nên gọi định kỳ 30–60s/lần để cập nhật giá gói và chọn kho có quality_rate_today cao nhất.",
         requestBodySample: null,
@@ -1852,6 +1853,7 @@
         responseSample: `{
   "ok": true,
   "max_package_version": 46,
+  "disabled_sim_versions": [3, 6, 7, 8, 9, 10],
   "wallet_policy": {
     "wallet_used": "TK Chính",
     "policy_text": "Chỉ áp dụng thanh toán bằng TK Chính"
@@ -1873,7 +1875,8 @@
       "network_label": "ALL",
       "country": "VN",
       "quality_rate_today": 88.0,
-      "quality_badge": "🚀 MÃ SIÊU TỐC"
+      "quality_badge": "🚀 MÃ SIÊU TỐC",
+      "api_enabled": true
     }
   ]
 }`,
@@ -1889,7 +1892,9 @@
 }`,
         fields: [
           { name: "max_package_version", type: "integer", desc: "Trần kho số tối đa hiện tại trên hệ thống (V_max, tự động mở rộng theo cấu hình Admin)." },
+          { name: "disabled_sim_versions", type: "array<integer>", desc: "Danh sách các mã sim_version đang tạm tắt riêng trên cổng Public API (vẫn dùng bình thường trên Bot /sim)." },
           { name: "packages[].sim_version", type: "integer", desc: "Mã số gói SIM (truyền vào trường sim_version khi gọi POST /api/v2/sim/orders)." },
+          { name: "packages[].api_enabled", type: "boolean", desc: "true = kho đang mở trên Public API; false = đang tạm tắt riêng trên API (chỉ xuất hiện khi truyền ?include_disabled=true)." },
           { name: "packages[].price / price_formatted", type: "integer / string", desc: "Giá gói SIM (VNĐ) và chuỗi hiển thị đã định dạng." },
           { name: "packages[].check_zin / mode_label", type: "boolean / string", desc: "true ('CHECK ZIN') = Hệ thống tự lọc số ZIN chưa đăng ký Shopee trước khi giao số." },
           { name: "packages[].reclaim", type: "boolean", desc: "true = Gói Lấy Lại Được (hỗ trợ thuê cả số đã từng đăng ký Shopee; nếu gặp số đã đăng ký thì nhấn chọn lấy lại số trên Shopee)." },
@@ -2040,7 +2045,8 @@
         errors: [
           { code: "NO_STOCK", status: 503, retryable: true, desc: "Kho số của gói đang tạm hết số (đã tự động hoàn tiền 100%).", retry: "Chờ 10 giây hoặc đổi sang sim_version khác trong /otp-status." },
           { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Số dư TK Chính không đủ thanh toán giá gói SIM.", retry: "Dừng gọi ngay và nạp thêm số dư TK Chính trước khi tiếp tục." },
-          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm tắt hoặc bảo trì.", retry: "Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
+          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số V{ver} trong dải 1..V_max hiện đang tạm bảo trì.", retry: "Chọn kho số khác đang mở trong GET /api/v2/sim/packages." },
+          { code: "PACKAGE_API_DISABLED", status: 503, retryable: false, desc: "Kho số V{ver} hiện đang tạm tắt riêng trên cổng Public API (vẫn dùng bình thường trên Bot /sim).", retry: "Chọn kho khác có api_enabled=true trong GET /api/v2/sim/packages hoặc thuê trực tiếp trên Bot /sim." },
           { code: "CONCURRENT_LIMIT", status: 429, retryable: true, desc: "Tài khoản đang đạt giới hạn số phiên thuê SIM chờ OTP đồng thời.", retry: "Đợi các đơn hiện tại hoàn tất rồi thử lại." },
           { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Gửi yêu cầu quá nhanh so với nhịp cho phép.", retry: "Đọc header Retry-After và chờ đúng số giây trước khi gọi lại." },
           { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "Có lỗi tạm thời xảy ra (đã tự động hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
@@ -2208,6 +2214,7 @@
           { code: "REHIRE_EXPIRED", status: 410, retryable: false, desc: "Đã quá cửa sổ 30 phút (1800 giây) hoặc số không còn khả dụng để thuê lại.", retry: "Dừng gọi thuê lại trên số này và tạo đơn thuê số mới qua POST /orders." },
           { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "Có lỗi tạm thời xảy ra (đã tự động hoàn tiền 100%).", retry: "Chờ 5 giây rồi gọi lại." },
           { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Kho số của gói hiện đang tạm bảo trì.", retry: "Chờ kho mở lại hoặc thuê số ở gói khác." },
+          { code: "PACKAGE_API_DISABLED", status: 503, retryable: false, desc: "Kho số của gói hiện đang tạm tắt riêng trên cổng Public API (vẫn dùng trên Bot /sim).", retry: "Thuê số ở kho khác đang mở API hoặc thao tác trực tiếp trên Bot /sim." },
           { code: "REHIRE_NOT_SUPPORTED", status: 400, retryable: false, desc: "Gói SIM của đơn gốc không hỗ trợ thuê lại số cũ (rehire_supported=false).", retry: "Chọn gói có rehire_supported=true nếu cần nhận nhiều OTP." },
           { code: "ORDER_NOT_COMPLETED", status: 409, retryable: false, desc: "Đơn gốc chưa ở trạng thái SUCCESS.", retry: "Chỉ gọi /rehire sau khi đơn gốc đã nhận OTP thành công." }
         ]
@@ -3198,7 +3205,7 @@ while time.time() < deadline + 5:
               </p>
               <div style="font-size: 12.2px; color: var(--text-sub); line-height: 1.6;">
                 <div style="margin-bottom: 5px;">
-                  • <strong>🔄 Lỗi Tạm Thời (Được phép thử lại):</strong> Gặp kho tạm hết số (<code>503 NO_STOCK</code>), kho bảo trì (<code>503 PACKAGE_MAINTENANCE</code>), chạm nhịp gọi (<code>429 RATE_LIMITED</code>) hoặc đầy phiên chờ đồng thời (<code>429 CONCURRENT_LIMIT</code>) ➔ chờ theo số giây <code>Retry-After</code> hoặc đổi sang gói SIM khác.
+                  • <strong>🔄 Lỗi Tạm Thời (Được phép thử lại):</strong> Gặp kho tạm hết số (<code>503 NO_STOCK</code>), kho bảo trì (<code>503 PACKAGE_MAINTENANCE</code>), chạm nhịp gọi (<code>429 RATE_LIMITED</code>) hoặc đầy phiên chờ đồng thời (<code>429 CONCURRENT_LIMIT</code>) ➔ chờ theo số giây <code>Retry-After</code> hoặc đổi sang gói SIM khác. Gặp kho tạm tắt riêng trên API (<code>503 PACKAGE_API_DISABLED</code>) ➔ đổi sang kho khác đang mở API hoặc thuê trên Bot <code>/sim</code>.
                 </div>
                 <div>
                   • <strong>🛑 Lỗi Cấu Hình / Số Dư (Cần dừng kiểm tra):</strong> Gặp sai API Key (<code>401/403</code>), hết số dư TK Chính (<code>402 INSUFFICIENT_BALANCE</code>) hoặc truyền sai tham số (<code>400/422</code>) ➔ dừng vòng lặp để kiểm tra lại Key hoặc nạp thêm tiền trước khi chạy tiếp.
@@ -3652,7 +3659,7 @@ while time.time() < deadline + 5:
         `## 1. DANH SÁCH ENDPOINTS CHÍNH`,
         `1. \`GET ${base}/health\` — Kiểm tra kết nối hệ thống (không cần API Key).`,
         `2. \`GET ${base}/api/v2/sim/account/balance\` — Xem số dư TK Chính (\`balance\`, \`balance_formatted\`).`,
-        `3. \`GET ${base}/api/v2/sim/packages\` — Lấy bảng giá & danh sách kho số đang mở (\`sim_version\` từ \`1..max_package_version\`, \`price\`, \`check_zin\`, \`reclaim\`, \`country\`, \`quality_rate_today\`; hỗ trợ lọc tùy chọn \`?country=VN|foreign|<ISO>&check_zin=true|false\`).`,
+        `3. \`GET ${base}/api/v2/sim/packages\` — Lấy bảng giá & danh sách kho số đang mở (\`sim_version\` từ \`1..max_package_version\`, \`disabled_sim_versions\`, \`api_enabled\`, \`price\`, \`check_zin\`, \`reclaim\`, \`country\`, \`quality_rate_today\`; hỗ trợ lọc tùy chọn \`?country=VN|foreign|<ISO>&check_zin=true|false&include_disabled=true\`).`,
         `4. \`GET ${base}/api/v2/sim/otp-status\` — Xem Top 10 kho số đang về OTP nhanh nhất.`,
         `5. \`POST ${base}/api/v2/sim/orders\` — Thuê 1 số điện thoại Shopee mới. Body JSON chỉ gửi \`{"sim_version": 1}\` (hoặc kèm \`"webhook_url": "https://..."\`). Phản hồi \`201 Created\` trả ngay \`order_id\`, \`phone\` (VN 10 số bắt đầu bằng 0 như \`0987654321\`, bỏ 0 đầu bằng \`phone[1:]\`; Quốc tế kèm \`+<mã_vùng>\` như \`+6283192154196\`), \`price\`, \`balance_after\` (số dư TK Chính còn lại), \`is_reclaim\`, \`rehire_supported\`, \`expires_at\` (Unix giây), \`remaining_seconds\` (360), \`poll_interval_seconds\` (4).`,
         `6. \`GET ${base}/api/v2/sim/orders/{order_id}\` — Kiểm tra trạng thái đơn & lấy mã OTP (gọi lặp lại mỗi 4–5 giây/lần trong tối đa 6 phút = 360s):`,
@@ -3667,6 +3674,7 @@ while time.time() < deadline + 5:
         `## 2. QUY TẮC XỬ LÝ MÃ LỖI HTTP & RETRY TRÊN TOOL`,
         `- Mọi phản hồi lỗi đều trả JSON phẳng \`{"ok": false, "status": ..., "error_code": "...", "message": "...", "retry_after": ...}\`.`,
         `- Nhóm lỗi tạm thời ĐƯỢC PHÉP RETRY (nhớ đọc \`retry_after\` hoặc header \`Retry-After\` trước khi gọi lại): \`503 NO_STOCK\` (đổi \`sim_version\` khác hoặc chờ 10s), \`503 TEMPORARY_ERROR\` (chờ 5s), \`503 PACKAGE_MAINTENANCE\` (chọn kho khác), \`503 SERVER_BUSY\` / \`503 SERVICE_WARMING_UP\` (chờ 5–10s), \`429 CONCURRENT_LIMIT\` (đợi đơn đang chờ hoàn tất rồi mới tạo thêm), \`429 RATE_LIMITED\` / \`429 IP_RATE_LIMITED\` / \`429 TOKEN_INFLIGHT_LIMIT\` / \`429 REHIRE_COOLDOWN\`.`,
+        `- Kho tạm tắt riêng trên cổng API: \`503 PACKAGE_API_DISABLED\` — đổi sang kho khác có \`api_enabled: true\` trong \`GET /api/v2/sim/packages\` hoặc thuê trực tiếp trên Bot \`/sim\`.`,
         `- Nhóm lỗi cố định DỪNG LẶP NGAY (không spam lại): \`401 MISSING_API_KEY\` / \`401 INVALID_API_KEY\`, \`403 IP_NOT_IN_ALLOWLIST\` / \`403 INSUFFICIENT_SCOPE\`, \`402 INSUFFICIENT_BALANCE\` (hết tiền TK Chính), \`404 INVALID_VERSION\` / \`404 ORDER_NOT_FOUND\`, \`410 REHIRE_EXPIRED\`, \`422 VALIDATION_ERROR\`.`,
         ``,
         `## 3. MẪU CODE PYTHON CHUẨN (XỬ LÝ ĐỦ SMS, VOICE .OGG, THUÊ LẠI & RETRY AN TOÀN)`,
