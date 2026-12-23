@@ -2912,20 +2912,24 @@
       }
     });
 
-    // INIT ([P-28, P-32] Global visibility flag + sessionStorage persistence when navigating back from api.html)
+    // INIT ([P-28, P-32, FIX-COMM-02, R-COMM-01] Commercial default-open visibility gate; explicit ?public_api=0 hides #21)
     (function applyPublicApiVisibilityGate() {
       const params = new URLSearchParams(window.location.search);
+      const explicitHide = (params.get('public_api') === '0');
+      if (explicitHide) {
+        try { sessionStorage.removeItem('sfast_public_api_visible'); } catch (e) {}
+      }
       const fromUrlOrRef = (
         params.get('public_api') === '1' ||
         params.get('admin') === '1' ||
         (document.referrer || '').includes('api.html')
       );
-      if (fromUrlOrRef) {
+      if (fromUrlOrRef && !explicitHide) {
         try { sessionStorage.setItem('sfast_public_api_visible', '1'); } catch (e) {}
       }
       let fromSession = false;
       try { fromSession = sessionStorage.getItem('sfast_public_api_visible') === '1'; } catch (e) {}
-      const isPublicApiVisible = (fromUrlOrRef || fromSession);
+      const isPublicApiVisible = explicitHide ? false : (true || fromUrlOrRef || fromSession);
       window.__SFAST_PUBLIC_API_VISIBLE = isPublicApiVisible;
       if (!isPublicApiVisible) {
         // 1. Hide desktop & mobile API nav links and rule chip #21 for normal customers while in Admin Beta
