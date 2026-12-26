@@ -8,9 +8,9 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Sfast Guide v2.0 — Hướng Dẫn Sử Dụng 23 Chức Năng &amp; Public API</title>
+  <title>Sfast Guide v2.0 — Hướng Dẫn Sử Dụng 24 Chức Năng &amp; Public API</title>
   <meta name="description"
-    content="Sổ tay tra cứu thế hệ mới: 23 chức năng SFast Bot tự động &amp; Cổng Tài Liệu Public API v2.0. Giao diện Master-Detail trên PC và Native Bottom Sheet trên Mobile.">
+    content="Sổ tay tra cứu thế hệ mới: 24 chức năng SFast Bot tự động &amp; Cổng Tài Liệu Public API v2.0. Giao diện Master-Detail trên PC và Native Bottom Sheet trên Mobile.">
   <!-- SFAST Official Guide — Updated 2026-12-17 -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1491,16 +1491,16 @@
         <div class="search-wrapper">
           <span class="search-icon-left">🔍</span>
           <input type="text" id="search-input" class="search-input"
-            placeholder="Tìm kiếm nhanh 23 chức năng (tên, lệnh /reg, /buyacc, /sim, /api, cú pháp, ví dụ...)" autocomplete="off">
+            placeholder="Tìm kiếm nhanh 24 chức năng (tên, lệnh /reg, /regphone, /buyacc, /sim, /api, cú pháp, ví dụ...)" autocomplete="off">
           <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()">✕</button>
         </div>
 
         <div class="filter-bar-unified">
           <!-- CATEGORY TABS -->
           <div class="cat-scroll-container" id="category-scroll">
-            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (23)</button>
+            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (24)</button>
             <button class="cat-pill" data-cat="cat_1" onclick="selectCategory('cat_1', this)">1. Tạo Acc & SIM
-              (5)</button>
+              (6)</button>
             <button class="cat-pill" data-cat="cat_2" onclick="selectCategory('cat_2', this)">2. Quản Lý Email
               (3)</button>
             <button class="cat-pill" data-cat="cat_3" onclick="selectCategory('cat_3', this)">3. Cookie & Kiểm Tra
@@ -1518,7 +1518,7 @@
             <button class="filter-pill" data-filter="km" onclick="selectWalletFilter('km', this)">🎁 Hỗ trợ TK KM
               (17)</button>
             <button class="filter-pill" data-filter="main" onclick="selectWalletFilter('main', this)">💰 Chỉ TK Chính
-              (6)</button>
+              (7)</button>
             <button class="filter-pill" data-filter="combo" onclick="selectWalletFilter('combo', this)">💎 Có
               Combo</button>
           </div>
@@ -1560,6 +1560,7 @@
               <div class="rule-chips-wrap">
                 <button class="rule-chip chip-main" onclick="selectFeature('01')">#01 Tạo ACC</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('01b')">#01b Mua ACC Có Sẵn</button>
+                <button class="rule-chip chip-main" onclick="selectFeature('01c')">#01c Tạo ACC (Phone)</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('02')">#02 Thuê SĐT Shopee</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('03')">#03 Thuê SIM TikTok</button>
                 <button class="rule-chip chip-main" onclick="selectFeature('19')">#19 Gói Combo</button>
@@ -1661,7 +1662,7 @@
       <!-- LEFT: MASTER CARDS LIST -->
       <section class="master-list-panel">
         <div class="master-list-header">
-          <span id="results-count">Hiển thị: 23 / 23 chức năng</span>
+          <span id="results-count">Hiển thị: 24 / 24 chức năng</span>
           <span style="font-size: 11.5px; font-weight: 500;">Bấm thẻ để xem chi tiết ➔</span>
         </div>
         <div id="master-cards-list"></div>
@@ -1822,6 +1823,28 @@
         "outputFormat": "• Bàn giao đầy đủ ngay trên Bot: Xuất trực tiếp Username|Password|SĐT|SPC_F|SPC_ST kèm bảng tổng kết chi phí minh bạch, file .txt đính kèm (từ 1 acc trở lên) và nút xuất file Excel .csv.\n• Tích hợp Google Sheet & Nút hậu mãi 1 chạm: Tự đẩy dữ liệu lên Google Sheet cá nhân (có nút [🔄 Đồng Bộ Lại Lên GSheet] dự phòng nếu mạng Google gián đoạn) kèm nút nối thẳng sang [🛡️ Duyệt QR Login] (/qrlogin), [📧 Thêm Email] (/mail) và [🔑 Đổi Mật Khẩu] (/doipass).",
         "example": "• Ví Dụ 1 (Mua nhanh 5 acc): Sếp cần 5 nick Shopee có sẵn dùng ngay ➔ Gõ /buyacc spnew 5 ➔ Hệ thống chốt đơn, tự kiểm định đủ điều kiện cả 5 nick, làm mới Cookie SPC_ST sống, gửi kèm file .txt và tự đồng bộ lên Google Sheet cá nhân của Sếp.\n• Ví Dụ 2 (Hẹn giờ báo hàng về): Gói cần mua đang tạm hết ➔ Bấm [🔔 Báo Tôi Khi Có Hàng] ➔ Ngay khi kho vừa lên hàng mới, Bot tự động nhắn tin báo Sếp vào chốt đơn ngay.",
         "notes": "• Loại ví thanh toán: Chỉ thanh toán bằng TK Chính (không trừ TK Khuyến Mãi, Lượt Free hay Quota Combo).\n• Giá sỉ theo số lượng & quy tắc khi Check ACC thiếu hàng: Với các gói có bật bảng giá sỉ, hệ thống tự động áp dụng mức giá ưu đãi khi đặt đạt mốc (xem ngay trên thẻ /buyacc). Nếu sau bước Check ACC số acc giao đạt từ 85% mốc sỉ trở lên (VD: ≥ 17/20, ≥ 43/50, ≥ 85/100) ➔ vẫn giữ nguyên giá sỉ đã chốt. Nếu giao dưới 85% mốc sỉ ➔ tự động tính lại theo bậc sỉ tương ứng số lượng thực nhận và hoàn ngay phần tiền chênh lệch về TK Chính (không bao giờ thu quá số tiền đã tạm giữ).\n• Kiểm định & Hoàn tiền tự động 100%: Hệ thống tạm giữ phí theo số lượng đặt mua rồi mới xuất kho và chạy kiểm định Check ACC từng nick. Nếu kho không đủ acc đạt chuẩn (giao thiếu hoặc lỗi kiểm định) ➔ Hệ thống chỉ thu đúng số acc bàn giao thành công và hoàn ngay 100% phần thiếu về TK Chính.\n• Chính sách bảo hành & lưu trữ 15 ngày: Toàn bộ tài khoản đều đã vượt qua bước kiểm định tự động theo đúng điều kiện của gói ngay trước khi bàn giao (lưu hồ sơ đối soát & lịch sử /lsmua trong 15 ngày rồi tự động xóa), do đó hệ thống không bảo hành phát sinh sau khi xuất kho. Các Sếp nên mua thử 1–2 acc test trước khi mua số lượng lớn.\n• Mẹo vận hành acc bền: Khi liên kết email để ngâm acc nên ưu tiên dùng Gmail hoặc iCloud Mail (/mail); khi đăng nhập trình duyệt PC gặp hỏi quét QR bảo mật có thể duyệt nhanh qua /qrlogin và đổi mật khẩu qua /doipass."
+      },
+      {
+        "id": "01c",
+        "name": "Tạo ACC Shopee (Phone)",
+        "icon": "📲",
+        "cat": "cat_1",
+        "catName": "Tạo Acc & SIM",
+        "price": "4,000 VNĐ / acc",
+        "shortPrice": "4,000 VNĐ / acc",
+        "walletType": "main",
+        "walletLabel": "💰 Chỉ TK Chính",
+        "comboSupport": false,
+        "comboLabel": "Hàng chờ tự động",
+        "billingType": "Trừ trước, hoàn theo chính sách",
+        "payload": "regphone",
+        "command": "/regphone",
+        "purpose": "Tạo tài khoản Shopee tự động trực tiếp trên môi trường ứng dụng điện thoại với hàng chờ thông minh, hiển thị vị trí & dự đoán thời gian chờ theo thời gian thực. Giai đoạn 1 hỗ trợ Gói Mặc Định (4,000 VNĐ / acc) và kế thừa trọn vẹn Google Sheet cá nhân & mật khẩu mặc định từ /reg.",
+        "inputFormat": "• 1️⃣ Mở menu chọn số lượng:\n  ▸ Gõ /regphone (hoặc bấm [📲 Tạo ACC Phone] trong chat riêng với Bot) ➔ Chọn [🔹 1 Acc] | [🔸 5 Acc] | [🔥 10 Acc] hoặc [✏️ Nhập Số Lượng].\n• 2️⃣ Lệnh chạy nhanh:\n  ▸ Gõ /regphone &lt;số_lượng&gt; (Ví dụ: /regphone 5 để tạo 5 acc).\n• 3️⃣ Quản lý hàng chờ, hủy phiên & cấu hình:\n  ▸ Nút [🔄 Cập Nhật Vị Trí &amp; Thời Gian Chờ] trên thẻ hàng chờ để xem vị trí và ETA mới nhất.\n  ▸ Hủy các lượt đang chờ (hoàn 0đ / không trừ phí): Gõ /huyregphone hoặc bấm [❌ Hủy Các Lượt Đang Chờ].\n  ▸ Xem lại tài khoản đã tạo: Gõ /myaccphone hoặc bấm [📋 ACC Phone Đã Tạo].\n  ▸ Đặt mật khẩu mặc định riêng cho REG Phone: Gõ /mkregphone (nếu để trống sẽ tự kế thừa từ /mkreg).\n  ▸ Lưu ý: /regphone chỉ hoạt động trong chat riêng với Bot (nhóm chat sẽ giữ im lặng).",
+        "inputSample": "[MỞ MENU & CHẠY NHANH]:\n/regphone\n/regphone 5\n\n[QUẢN LÝ HÀNG CHỜ & TÀI KHOẢN]:\nHủy lượt đang chờ: /huyregphone\nXem lại tài khoản đã tạo: /myaccphone\nĐặt mật khẩu mặc định: /mkregphone",
+        "outputFormat": "• Bàn giao trực tiếp gồm Cookie SPC_ST, SPC_F, SĐT, Mật khẩu đăng nhập và Thời gian tạo tài khoản, kèm nút nối thẳng sang thêm Hotmail / Outlook và đồng bộ Google Sheet cá nhân (nếu đã liên kết).\n• Xem lại mọi lúc bằng lệnh /myaccphone (phân trang 4 acc/trang, hỗ trợ xem tất cả và xuất file .TXT).",
+        "example": "• Ví Dụ (Gói Mặc Định — 4,000 VNĐ/acc): Sếp gõ /regphone 5 ➔ Hệ thống xếp vào hàng chờ, hiển thị rõ vị trí hiện tại và thời gian dự kiến hoàn tất. Khi có lượt, hệ thống tự xử lý và bàn giao từng tài khoản kèm Cookie SPC_ST, SĐT, Mật khẩu; nếu chờ quá lâu Sếp có thể bấm [❌ Hủy Các Lượt Đang Chờ] để hủy an toàn các lượt chưa chạy.",
+        "notes": "• Loại ví thanh toán: Chỉ thanh toán bằng TK Chính (không trừ TK Khuyến Mãi).\n• Hàng chờ & hủy phiên an toàn:\n  ▸ Lượt đang ở trạng thái chờ hoặc chưa cấp số khi bấm hủy ➔ Hủy ngay, không mất phí (0đ).\n  ▸ Lượt đã cấp số và đang chờ mã OTP được bảo vệ riêng, hệ thống hiển thị xác nhận rõ ràng trước khi xử lý.\n• Chính sách hoàn tiền (đồng bộ chuẩn /reg):\n  ▸ Chưa có OTP (lỗi hệ thống, hết số, hết thời gian chờ) ➔ Hoàn 100% về TK Chính.\n  ▸ Đã có OTP nhưng gặp lỗi bước cuối ➔ Hoàn 100% vào TK Khuyến Mãi.\n  ▸ Tự hủy sau khi đã cấp số hoặc tài khoản đã tạo thành công ➔ Không hoàn phí theo chính sách.\n• Lưu ý vận hành an toàn:\n  ▸ Nên tạo thử 1–2 acc kiểm tra chất lượng trước khi tạo số lượng lớn.\n  ▸ Nên đăng nhập và để acc \"ngâm\" ít nhất 12–24h trước khi đặt đơn để tăng độ uy tín."
       },
       {
         "id": "02",
@@ -2912,6 +2935,45 @@
       }
     });
 
+    // INIT (REG Phone visibility gate: hidden by default unless ?regphone=1 or ?admin=1; explicit ?regphone=0 hides #01c)
+    (function applyRegphoneVisibilityGate() {
+      const params = new URLSearchParams(window.location.search);
+      const explicitHide = (params.get('regphone') === '0');
+      if (explicitHide) {
+        try { sessionStorage.removeItem('sfast_regphone_visible'); } catch (e) {}
+      }
+      const fromUrl = (params.get('regphone') === '1' || params.get('admin') === '1');
+      if (fromUrl && !explicitHide) {
+        try { sessionStorage.setItem('sfast_regphone_visible', '1'); } catch (e) {}
+      }
+      let fromSession = false;
+      try { fromSession = sessionStorage.getItem('sfast_regphone_visible') === '1'; } catch (e) {}
+      const isRegphoneVisible = explicitHide ? false : (fromUrl || fromSession);
+      window.__SFAST_REGPHONE_VISIBLE = isRegphoneVisible;
+      if (!isRegphoneVisible) {
+        document.querySelectorAll('button[onclick*="selectFeature(\'01c\')"]').forEach(el => {
+          el.style.display = 'none';
+        });
+        const idx01c = FEATURES_DATA.findIndex(item => item.id === '01c');
+        if (idx01c !== -1) {
+          FEATURES_DATA.splice(idx01c, 1);
+        }
+        const total = FEATURES_DATA.length;
+        const cat1Count = FEATURES_DATA.filter(f => f.cat === 'cat_1').length;
+        const mainCount = FEATURES_DATA.filter(f => f.walletType === 'main').length;
+        const allPill = document.querySelector('.cat-pill[data-cat="all"]');
+        if (allPill) allPill.textContent = `Tất cả (${total})`;
+        const cat1Pill = document.querySelector('.cat-pill[data-cat="cat_1"]');
+        if (cat1Pill) cat1Pill.textContent = `1. Tạo Acc & SIM (${cat1Count})`;
+        const mainPill = document.querySelector('.filter-pill[data-filter="main"]');
+        if (mainPill) mainPill.textContent = `💰 Chỉ TK Chính (${mainCount})`;
+        const sInput = document.getElementById('search-input');
+        if (sInput) sInput.placeholder = `Tìm kiếm nhanh ${total} chức năng (tên, lệnh /reg, /buyacc, /sim, /api, cú pháp, ví dụ...)`;
+        const rCount = document.getElementById('results-count');
+        if (rCount) rCount.textContent = `Hiển thị: ${total} / ${total} chức năng`;
+        document.title = `Sfast Guide v2.0 — Hướng Dẫn Sử Dụng ${total} Chức Năng & Public API`;
+      }
+    })();
     // INIT ([P-28, P-32, FIX-COMM-02, R-COMM-01] Commercial default-open visibility gate; explicit ?public_api=0 hides #21)
     (function applyPublicApiVisibilityGate() {
       const params = new URLSearchParams(window.location.search);
