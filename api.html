@@ -1505,7 +1505,7 @@
         <div class="search-wrapper">
           <span class="search-icon-left">🔍</span>
           <input type="text" id="search-input" class="search-input"
-            placeholder="Tìm kiếm nhanh 15 Endpoints & Webhook (VD: /orders, /mail, renew, rehire, balance, HMAC, NO_STOCK...)"
+            placeholder="Tìm kiếm nhanh 16 Endpoints & Webhook (VD: /orders, /mail, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
             autocomplete="off">
           <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()">✕</button>
         </div>
@@ -1518,13 +1518,13 @@
             <button class="cat-pill" data-cat="catalog" onclick="selectCategory('catalog', this)">2. Bảng Giá &amp; Kho SIM (2)</button>
             <button class="cat-pill" data-cat="orders" onclick="selectCategory('orders', this)">3. Thuê Số &amp; Lấy OTP (4)</button>
             <button class="cat-pill" data-cat="webhook" onclick="selectCategory('webhook', this)">4. Lịch Sử &amp; Webhook (2)</button>
-            <button class="cat-pill" data-cat="mail" onclick="selectCategory('mail', this)">5. Thuê &amp; Đọc Email (6)</button>
+            <button class="cat-pill" data-cat="mail" onclick="selectCategory('mail', this)">5. Thuê &amp; Đọc Email (7)</button>
           </div>
 
           <div class="filter-pills-row" id="method-filter-row">
             <button class="filter-pill active" data-method="ALL" onclick="selectMethodFilter('ALL', this)">Mọi Method</button>
             <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (10)</button>
-            <button class="filter-pill" data-method="POST" onclick="selectMethodFilter('POST', this)">🔵 POST (5)</button>
+            <button class="filter-pill" data-method="POST" onclick="selectMethodFilter('POST', this)">🔵 POST (6)</button>
             <button class="filter-pill" data-method="WEBHOOK" onclick="selectMethodFilter('WEBHOOK', this)">🟣 WEBHOOK (1)</button>
           </div>
         </div>
@@ -1554,7 +1554,7 @@
       <!-- LEFT: 2-TIER APP-SHELL SIDEBAR (GETTING STARTED + MODULE REFERENCE) -->
       <section class="master-list-panel">
         <div class="master-list-header">
-          <span id="results-count">Hiển thị: 15 Endpoints &amp; 1 Webhook</span>
+          <span id="results-count">Hiển thị: 16 Endpoints &amp; 1 Webhook</span>
           <span style="font-size: 11.5px; font-weight: 500;">Chọn mục để xem chi tiết ➔</span>
         </div>
         <div id="master-cards-list"></div>
@@ -1706,7 +1706,7 @@
         routePrefix: "/api/v2/mail",
         botCommand: "/mail",
         status: "LIVE",
-        summary: "Thuê & gia hạn hộp thư iCloud Mail 7 ngày (hỗ trợ ân hạn 1 giờ) và đọc OTP/link xác nhận từ iCloud Mail hoặc MailFree (có thư mới tính phí).",
+        summary: "Thuê & gia hạn hộp thư iCloud Mail 7 ngày (hỗ trợ ân hạn 1 giờ), tạo lẻ MailFree, gắn email tự động vào Shopee (hỗ trợ proxy riêng) và đọc OTP/link xác nhận.",
         gettingStartedFlow: [],
         capabilityMatrix: null
       }
@@ -2453,7 +2453,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         authRequired: true,
         idempotency: false,
         rateCost: "Miễn phí · 1 req/lần",
-        summary: "Lấy bảng giá động, tồn kho Mail iCloud khả dụng (available_count), trạng thái mở của từng dịch vụ con (icloud_rent, icloud_renew, read_email) và danh sách nguồn đọc email đang hoạt động (icloud, mailfree).",
+        summary: "Lấy bảng giá động (đồng bộ theo Bot /mail), tồn kho Mail iCloud khả dụng (available_count), trạng thái mở của từng dịch vụ con (icloud_rent, icloud_renew, mailfree_create, attach_shopee, read_email) và danh sách nguồn đọc email đang hoạt động (icloud, mailfree).",
         usageRules: [
           "Truyền header Authorization: Bearer YOUR_API_KEY có scope mail:read.",
           "Kiểm tra api_enabled và supported_sources trước khi gọi thuê mới hoặc đọc thư."
@@ -2488,6 +2488,24 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "api_enabled": true
     },
     {
+      "product_type": "mailfree_create",
+      "name": "Tạo lẻ Mail Free (trả email + mật khẩu)",
+      "price": 50,
+      "price_formatted": "50 VNĐ",
+      "wallet_policy": "MULTI_WALLET",
+      "api_enabled": true
+    },
+    {
+      "product_type": "attach_shopee",
+      "name": "Gắn email vào tài khoản Shopee",
+      "api_enabled": true,
+      "modes": {
+        "icloud": { "price": 350, "wallet_policy": "MAIN_BALANCE_ONLY", "api_enabled": true, "on_attach_fail": "KEEP_EMAIL_AND_FEE" },
+        "mailfree": { "price": 50, "wallet_policy": "MULTI_WALLET", "api_enabled": true, "on_attach_fail": "REFUND_FULL" },
+        "self": { "price": 80, "wallet_policy": "MULTI_WALLET", "api_enabled": true, "on_attach_fail": "NO_CHARGE" }
+      }
+    },
+    {
       "product_type": "read_email",
       "name": "Đọc hộp thư & OTP (Có thư mới tính phí)",
       "price": 10,
@@ -2509,7 +2527,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
   "request_id": "req_mail_01"
 }`,
         fields: [
-          { name: "packages[].product_type", type: "enum", desc: "icloud_rent | icloud_renew | read_email." },
+          { name: "packages[].product_type", type: "enum", desc: "icloud_rent | icloud_renew | mailfree_create | attach_shopee | read_email." },
           { name: "packages[].wallet_policy", type: "enum", desc: "MAIN_BALANCE_ONLY (chỉ TK Chính) hoặc MULTI_WALLET (Free/Combo/TK Khuyến Mãi/TK Chính)." },
           { name: "packages[].available_count", type: "integer", desc: "Số hộp thư iCloud khả dụng để thuê ngay (trả trên icloud_rent)." },
           { name: "packages[].supported_sources", type: "array", desc: "Danh sách nguồn đọc email đang mở: icloud, mailfree." }
@@ -2528,22 +2546,23 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         method: "POST",
         path: "/api/v2/mail/orders",
         samplePath: "/api/v2/mail/orders",
-        name: "Thuê Mail iCloud Mới (7 Ngày)",
+        name: "Thuê Mail iCloud (7 Ngày) / Tạo Lẻ Mail Free",
         scope: "mail:rent",
         authRequired: true,
         idempotency: true,
-        rateCost: "350 VNĐ/7 ngày · Chỉ TK Chính",
-        summary: "Thuê 1 địa chỉ Mail iCloud riêng hạn 7 ngày (không cần Cookie Shopee). Chỉ thanh toán bằng TK Chính; hỗ trợ tùy chọn header Idempotency-Key chống trừ trùng khi rớt mạng.",
+        rateCost: "iCloud: 350đ TK Chính · MailFree: 50đ Đa ví",
+        summary: "Thuê 1 địa chỉ Mail iCloud riêng hạn 7 ngày (icloud_rent — Chỉ TK Chính) hoặc tạo lẻ 1 hộp thư Mail Free kèm mật khẩu (mailfree_create — Đa ví). Hỗ trợ tùy chọn header Idempotency-Key chống trừ trùng khi rớt mạng.",
         usageRules: [
           "Truyền header Authorization: Bearer YOUR_API_KEY (scope: mail:rent) và Content-Type: application/json.",
+          "product_type nhận \"icloud_rent\" (350đ/7d, TK Chính) hoặc \"mailfree_create\" (50đ, Đa ví: Free → Combo → TK Khuyến Mãi → TK Chính).",
           "Tùy chọn gửi kèm Idempotency-Key (8–128 ký tự) để replay an toàn trong 24 giờ."
         ],
         params: [
           { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: mail:rent)." },
           { loc: "Header", name: "Idempotency-Key", type: "string", req: "Tùy chọn", desc: "Khóa chống trùng 8–128 ký tự (replay 24h kèm Idempotent-Replayed: true)." },
-          { loc: "Body JSON", name: "product_type", type: "string", req: "Bắt buộc", desc: "Hiện hỗ trợ giá trị: \"icloud_rent\"." }
+          { loc: "Body JSON", name: "product_type", type: "string", req: "Tùy chọn", desc: "\"icloud_rent\" (mặc định) hoặc \"mailfree_create\"." }
         ],
-        billingNote: "350 VNĐ / 7 ngày (chỉ trừ TK Chính). Nếu hết kho hoặc lỗi cấp phát hệ thống tự động hoàn tiền 100%.",
+        billingNote: "Giá đồng bộ động theo Bot /mail (mặc định iCloud 350 VNĐ/7 ngày chỉ TK Chính; MailFree 50 VNĐ hỗ trợ Đa ví).",
         requestBodySample: `{
   "product_type": "icloud_rent"
 }`,
@@ -2634,7 +2653,8 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
   "request_id": "req_mail_03"
 }`,
         fields: [
-          { name: "status", type: "enum", desc: "PENDING_CHARGE | CHARGED | COMPLETED | REFUNDING | REFUNDED | RESTART_REFUND | ABORTED_NO_CHARGE." },
+          { name: "status", type: "enum", desc: "PENDING_CHARGE | CHARGED | COMPLETED | COMPLETED_EMAIL_ONLY | UNKNOWN_VERIFYING | REFUNDING | REFUNDED | RESTART_REFUND | ABORTED_NO_CHARGE." },
+          { name: "attached / email_rented / refunded", type: "boolean|null", desc: "Trạng thái gắn email vào Shopee, giữ hộp thư và hoàn tiền (với đơn REFUNDED/ABORTED sẽ ẩn email và alias_id)." },
           { name: "expires_at", type: "integer|null", desc: "Mốc hết hạn hiện tại của hộp thư iCloud (Unix giây)." }
         ],
         errors: [
@@ -2860,6 +2880,93 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { code: "ALIAS_EXPIRED_OR_DELETED", status: 410, retryable: false, desc: "Mail iCloud đã hết hạn và bị thu hồi.", retry: "Thuê hộp thư iCloud mới." },
           { code: "MAIL_ACCOUNT_NOT_FOUND", status: 404, retryable: false, desc: "Không đăng nhập được hoặc không tìm thấy hộp thư MailFree.", retry: "Kiểm tra lại email và password." },
           { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Không ví nào đủ chi trả 10đ (không cộng gộp lẻ 5đ TK Chính + 5đ TK Khuyến Mãi).", retry: "Nạp thêm tiền vào TK Chính." }
+        ]
+      },
+      {
+        id: "18",
+        moduleId: "mail_v2",
+        kind: "http",
+        anchor: "mail-attach",
+        cat: "mail",
+        catName: "Thuê & Đọc Email",
+        method: "POST",
+        path: "/api/v2/mail/attach",
+        samplePath: "/api/v2/mail/attach",
+        name: "Gắn Email Vào Tài Khoản Shopee",
+        scope: "mail:rent",
+        authRequired: true,
+        idempotency: true,
+        rateCost: "iCloud 350đ · MailFree 50đ · Tự nhập 80đ",
+        summary: "Tự động kiểm tra tài khoản Shopee chưa liên kết email rồi gắn email theo 1 trong 3 nguồn (icloud / mailfree / self) và xác minh lại trực tiếp trước khi chốt kết quả. Hỗ trợ truyền proxy riêng tùy chọn (HTTP/SOCKS5).",
+        usageRules: [
+          "Đặt HTTP Read Timeout tối thiểu 90 giây cho endpoint này.",
+          "Khuyến nghị gửi kèm Idempotency-Key (8–128 ký tự). Hệ thống cache kết quả cuối (200, 422, 504 ATTACH_STATUS_UNKNOWN) để chống trừ tiền hoặc gắn trùng khi rớt mạng.",
+          "Chế độ icloud (Chỉ TK Chính): nếu gắn thất bại vẫn giữ phí và cấp hộp thư iCloud 7 ngày (HTTP 200, status: COMPLETED_EMAIL_ONLY, email_rented: true).",
+          "Chế độ mailfree (Đa ví): nếu gắn thất bại hoàn 100% về đúng ví đã trừ (HTTP 422, refunded: true). Chế độ self (Đa ví): gắn thành công mới trừ tiền (thất bại 0đ).",
+          "Nếu truyền proxy riêng bị lỗi hoặc chết, hệ thống báo lỗi USER_PROXY_UNREACHABLE ngay lập tức và KHÔNG tự động đổi sang mạng máy chủ."
+        ],
+        params: [
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: mail:rent)." },
+          { loc: "Header", name: "Idempotency-Key", type: "string", req: "Tùy chọn", desc: "Khóa chống trùng 8–128 ký tự." },
+          { loc: "Body JSON", name: "email_mode", type: "string", req: "Tùy chọn", desc: "\"icloud\" (mặc định) | \"mailfree\" | \"self\"." },
+          { loc: "Body JSON", name: "cookie", type: "string", req: "Bắt buộc", desc: "Cookie Shopee SPC_ST hoặc chuỗi SPC_F=...|user|pass." },
+          { loc: "Body JSON", name: "email", type: "string", req: "Khi self", desc: "Địa chỉ email khách tự cung cấp (bắt buộc khi email_mode=\"self\", để trống với icloud/mailfree)." },
+          { loc: "Body JSON", name: "proxy", type: "string", req: "Tùy chọn", desc: "Proxy riêng HTTP/SOCKS5 dạng ip:port, ip:port:user:pass, http://... hoặc socks5://..." }
+        ],
+        billingNote: "Giá đồng bộ sống theo Bot /mail: iCloud 350đ/7d (TK Chính, fail vẫn giữ alias) · MailFree 50đ (Đa ví, fail hoàn 100%) · Tự cung cấp 80đ (Đa ví, thành công mới trừ).",
+        requestBodySample: `{
+  "email_mode": "mailfree",
+  "cookie": "SPC_ST=YOUR_SHOPEE_COOKIE",
+  "proxy": "1.2.3.4:8080:user:pass"
+}`,
+        responseType: "json",
+        responseSample: `{
+  "ok": true,
+  "order_id": "MAIL-2812-E5F6A7B8",
+  "product_type": "mailfree_attach",
+  "email_mode": "mailfree",
+  "status": "COMPLETED",
+  "attached": true,
+  "email_rented": true,
+  "email": "sf12ab34cd@example.com",
+  "password": "generated_password",
+  "price": 50,
+  "price_formatted": "50 VNĐ",
+  "charged_amount": 50,
+  "wallet_used": "TK Khuyến Mãi",
+  "balance_after": 49300,
+  "bonus_balance_after": 1950,
+  "message": "Đã gắn email vào tài khoản Shopee và xác minh thành công."
+}`,
+        errorSample: `{
+  "ok": false,
+  "status": 422,
+  "error_code": "MAIL_ATTACH_FAILED",
+  "title": "Gắn email vào Shopee không thành công",
+  "message": "Chưa gắn được email lên Shopee. Hệ thống đã hoàn 100% chi phí về đúng ví đã trừ.",
+  "detail": "Chưa gắn được email lên Shopee. Hệ thống đã hoàn 100% chi phí về đúng ví đã trừ.",
+  "order_id": "MAIL-2812-E5F6A7B8",
+  "product_type": "mailfree_attach",
+  "attached": false,
+  "email_rented": false,
+  "refunded": true,
+  "request_id": "req_mail_07"
+}`,
+        fields: [
+          { name: "status", type: "enum", desc: "COMPLETED | COMPLETED_EMAIL_ONLY (riêng icloud lỗi gắn nhưng giữ hộp thư 7d) | UNKNOWN_VERIFYING (HTTP 504)." },
+          { name: "attached", type: "boolean", desc: "true khi đã xác minh trực tiếp email gắn thành công lên Shopee." },
+          { name: "email_rented", type: "boolean", desc: "true nếu hộp thư vẫn được cấp cho khách sử dụng." },
+          { name: "password", type: "string", desc: "Chỉ trả về khi email_mode=\"mailfree\" và gắn thành công." }
+        ],
+        errors: [
+          { code: "COOKIE_EXPIRED_OR_INVALID", status: 400, retryable: false, desc: "Cookie Shopee sai định dạng hoặc đã hết hạn (chưa trừ phí).", retry: "Cập nhật cookie mới rồi gọi lại." },
+          { code: "USER_PROXY_UNREACHABLE", status: 400, retryable: false, desc: "Proxy riêng không hợp lệ, bị chặn hoặc không thể kết nối (chưa trừ phí).", retry: "Kiểm tra lại proxy rồi gọi lại." },
+          { code: "SHOPEE_EMAIL_ALREADY_BOUND", status: 409, retryable: false, desc: "Tài khoản Shopee đã có email liên kết từ trước (chưa trừ phí).", retry: "Đổi tài khoản Shopee khác." },
+          { code: "MAIL_ATTACH_FAILED", status: 422, retryable: false, desc: "Gắn email thất bại sau khi xác minh (mailfree đã hoàn 100%, self chưa trừ phí).", retry: "Kiểm tra trạng thái tài khoản trước khi thử lại." },
+          { code: "MAIL_ATTACH_IN_PROGRESS", status: 429, retryable: true, desc: "Cookie đang được xử lý hoặc đạt giới hạn luồng gắn email đồng thời theo hạng.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất gắn email theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "MAIL_PROVIDER_BUSY", status: 503, retryable: true, desc: "Hàng đợi gắn email đang đầy tạm thời (chưa trừ phí).", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "ATTACH_STATUS_UNKNOWN", status: 504, retryable: false, desc: "Mất kết nối ở bước xác minh sau khi gửi yêu cầu gắn email (trạng thái UNKNOWN_VERIFYING).", retry: "Tra cứu lại GET /api/v2/mail/orders/{order_id} trước khi gửi đơn mới." }
         ]
       }
     ];
@@ -4176,9 +4283,10 @@ while time.time() < deadline + 5:
         ``,
         `## 4. MODULE 2: THUÊ & ĐỌC EMAIL (\`/api/v2/mail/*\`)`,
         `- Hỗ trợ \`iCloud Mail\` (\`icloud_rent\`, \`icloud_renew\`, đọc OTP) và \`MailFree\` (\`source_type: "mailfree"\`, đọc OTP).`,
-        `- \`GET ${base}/api/v2/mail/packages\` (\`mail:read\`) — Lấy bảng giá, tồn kho Mail iCloud (\`available_count\`), danh sách nguồn đọc đang mở (\`supported_sources\`).`,
-        `- \`POST ${base}/api/v2/mail/orders\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`) — Thuê Mail iCloud mới 7 ngày. Body: \`{"product_type": "icloud_rent"}\`. Giá \`350đ/7 ngày\`, **chỉ trừ TK Chính**.`,
-        `- \`GET ${base}/api/v2/mail/orders/{order_id}\` (\`mail:read\`) — Tra cứu trạng thái đơn thuê / gia hạn Mail iCloud (\`MAIL-DDMM-XXXXXXXX\`).`,
+        `- \`GET ${base}/api/v2/mail/packages\` (\`mail:read\`) — Lấy bảng giá đồng bộ động, tồn kho Mail iCloud (\`available_count\`), nguồn đọc đang mở (\`supported_sources\`).`,
+        `- \`POST ${base}/api/v2/mail/orders\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`) — Thuê Mail iCloud mới 7 ngày (\`{"product_type": "icloud_rent"}\`, \`350đ\` TK Chính) hoặc tạo lẻ Mail Free (\`{"product_type": "mailfree_create"}\`, \`50đ\` Đa ví).`,
+        `- \`POST ${base}/api/v2/mail/attach\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`, timeout khuyến nghị \`>= 90s\`) — Gắn email vào Shopee kèm xác minh trực tiếp. Body: \`{"email_mode": "icloud" | "mailfree" | "self", "cookie": "...", "email": "...", "proxy": "..."}\` (\`email\` bắt buộc với \`self\`, \`proxy\` tùy chọn HTTP/SOCKS5). iCloud \`350đ\` TK Chính (fail vẫn giữ alias \`COMPLETED_EMAIL_ONLY\`); MailFree \`50đ\` Đa ví (fail hoàn \`100%\` \`422\`); Self \`80đ\` Đa ví (gắn OK mới trừ, fail \`0đ\`). Mất kết nối xác minh trả \`504 ATTACH_STATUS_UNKNOWN\`.`,
+        `- \`GET ${base}/api/v2/mail/orders/{order_id}\` (\`mail:read\`) — Tra cứu trạng thái đơn thuê / tạo / gắn / gia hạn Mail (\`MAIL-DDMM-XXXXXXXX\`).`,
         `- \`GET ${base}/api/v2/mail/icloud/aliases?filter=all&page=1&page_size=20\` (\`mail:read\`) — Danh sách Mail iCloud đã thuê (\`filter\`: \`active | expiring | expired | all | all_history\`).`,
         `- \`POST ${base}/api/v2/mail/icloud/aliases/{alias_id}/renew\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`) — Gia hạn +7 ngày (hỗ trợ cửa sổ ân hạn 1 giờ = \`3600s\`). Giá \`350đ/+7 ngày\`, **chỉ trừ TK Chính**.`,
         `- \`POST ${base}/api/v2/mail/read\` (\`mail:read\`, **CẤM** truyền \`Idempotency-Key\`) — Đọc OTP/link Shopee. Body: \`{"source_type": "icloud" | "mailfree", "email": "...", "password": "..."}\` (\`password\` bắt buộc cho \`mailfree\`). Phí \`10đ/lần có thư\` (\`mail_found: false\` = \`0đ\`), hỗ trợ đa ví (Lượt Miễn Phí → Gói Combo → TK Khuyến Mãi → TK Chính). Trả \`charged_amount\`, \`wallet_used\`, \`balance_after\`, \`bonus_balance_after\`.`,
