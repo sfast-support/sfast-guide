@@ -2579,6 +2579,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         ],
         errors: [
           { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Không đủ số dư TK Chính để thuê Mail iCloud.", retry: "Nạp thêm tiền vào TK Chính." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất tạo đơn theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
           { code: "MAIL_OUT_OF_STOCK", status: 503, retryable: true, desc: "Kho Mail iCloud tạm hết số lượng sẵn sàng.", retry: "Đọc retry_after và thử lại sau." },
           { code: "PACKAGE_API_DISABLED", status: 503, retryable: true, desc: "Chức năng thuê iCloud trên API đang tạm tắt.", retry: "Thử lại sau hoặc thao tác trên Bot /mail." }
         ]
@@ -2775,7 +2776,8 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { code: "GRACE_EXPIRED", status: 410, retryable: false, desc: "Đã quá cửa sổ ân hạn 1 giờ kể từ khi hết hạn.", retry: "Thuê hộp thư iCloud mới." },
           { code: "ALREADY_DELETED_ON_APPLE", status: 410, retryable: false, desc: "Hộp thư đã bị thu hồi vĩnh viễn.", retry: "Thuê hộp thư iCloud mới." },
           { code: "ALIAS_BEING_DELETED", status: 409, retryable: false, desc: "Hộp thư đang trong quá trình thu hồi.", retry: "Chờ hoàn tất hoặc thuê mới." },
-          { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Không đủ số dư TK Chính để gia hạn.", retry: "Nạp thêm tiền vào TK Chính." }
+          { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Không đủ số dư TK Chính để gia hạn.", retry: "Nạp thêm tiền vào TK Chính." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất tạo đơn gia hạn theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." }
         ]
       },
       {
@@ -2849,9 +2851,10 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         errors: [
           { code: "IDEMPOTENCY_NOT_SUPPORTED", status: 400, retryable: false, desc: "Endpoint đọc hộp thư không chấp nhận header Idempotency-Key.", retry: "Gỡ header Idempotency-Key khi gọi POST /read." },
           { code: "INVALID_MAIL_CREDENTIALS", status: 400, retryable: false, desc: "Thiếu password khi đọc MailFree hoặc email sai định dạng.", retry: "Kiểm tra lại email và password." },
-          { code: "MAIL_READ_IN_PROGRESS", status: 429, retryable: true, desc: "Tài khoản đang có yêu cầu đọc email khác chưa kết thúc.", retry: "Chờ hoàn tất rồi gọi lại." },
-          { code: "MAIL_POLL_COOLDOWN", status: 429, retryable: true, desc: "Đang trong thời gian nghỉ ngắn giữa các lần đọc cùng hộp thư.", retry: "Đọc header Retry-After rồi thử lại." },
-          { code: "MAIL_PROVIDER_BUSY", status: 429, retryable: true, desc: "Hàng đợi đọc email đang đầy tạm thời.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "MAIL_READ_IN_PROGRESS", status: 429, retryable: true, desc: "Đã đạt số luồng đọc email đồng thời theo hạng thành viên hoặc hộp thư này đang được đọc.", retry: "Chờ hoàn tất rồi gọi lại." },
+          { code: "MAIL_POLL_COOLDOWN", status: 429, retryable: true, desc: "Đang trong thời gian nghỉ ngắn giữa các lần đọc hộp thư trống (áp dụng cho cả iCloud và MailFree).", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất đọc email theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "MAIL_PROVIDER_BUSY", status: 503, retryable: true, desc: "Hàng đợi đọc email đang đầy tạm thời.", retry: "Đọc header Retry-After rồi thử lại." },
           { code: "ALIAS_NOT_FOUND", status: 404, retryable: false, desc: "Không tìm thấy hộp thư iCloud thuộc tài khoản này.", retry: "Kiểm tra lại địa chỉ email." },
           { code: "ALIAS_EXPIRED_RESCUABLE", status: 410, retryable: false, desc: "Mail iCloud vừa hết hạn nhưng còn trong 1 giờ ân hạn gia hạn.", retry: "Gọi POST /icloud/aliases/{alias_id}/renew để khôi phục." },
           { code: "ALIAS_EXPIRED_OR_DELETED", status: 410, retryable: false, desc: "Mail iCloud đã hết hạn và bị thu hồi.", retry: "Thuê hộp thư iCloud mới." },
