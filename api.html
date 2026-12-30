@@ -1505,7 +1505,7 @@
         <div class="search-wrapper">
           <span class="search-icon-left">🔍</span>
           <input type="text" id="search-input" class="search-input"
-            placeholder="Tìm kiếm nhanh 16 Endpoints & Webhook (VD: /orders, /mail, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
+            placeholder="Tìm kiếm nhanh 21 Endpoints & Webhook (VD: /orders, /mail, /buyacc, export, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
             autocomplete="off">
           <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()">✕</button>
         </div>
@@ -1513,18 +1513,19 @@
         <div class="filter-bar-unified">
           <div class="cat-scroll-container" id="category-scroll">
             <button class="cat-pill" data-cat="start" onclick="selectGettingStarted(this)">🚀 Bắt Đầu Tích Hợp</button>
-            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (16)</button>
+            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (21)</button>
             <button class="cat-pill" data-cat="platform" onclick="selectCategory('platform', this)">1. Hệ Thống &amp; Ví (2)</button>
             <button class="cat-pill" data-cat="catalog" onclick="selectCategory('catalog', this)">2. Bảng Giá &amp; Kho SIM (2)</button>
             <button class="cat-pill" data-cat="orders" onclick="selectCategory('orders', this)">3. Thuê Số &amp; Lấy OTP (4)</button>
             <button class="cat-pill" data-cat="webhook" onclick="selectCategory('webhook', this)">4. Lịch Sử &amp; Webhook (2)</button>
             <button class="cat-pill" data-cat="mail" onclick="selectCategory('mail', this)">5. Thuê &amp; Đọc Email (7)</button>
+            <button class="cat-pill" data-cat="buyacc" onclick="selectCategory('buyacc', this)">6. Kho Bán ACC (5)</button>
           </div>
 
           <div class="filter-pills-row" id="method-filter-row">
             <button class="filter-pill active" data-method="ALL" onclick="selectMethodFilter('ALL', this)">Mọi Method</button>
-            <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (10)</button>
-            <button class="filter-pill" data-method="POST" onclick="selectMethodFilter('POST', this)">🔵 POST (6)</button>
+            <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (14)</button>
+            <button class="filter-pill" data-method="POST" onclick="selectMethodFilter('POST', this)">🔵 POST (7)</button>
             <button class="filter-pill" data-method="WEBHOOK" onclick="selectMethodFilter('WEBHOOK', this)">🟣 WEBHOOK (1)</button>
           </div>
         </div>
@@ -1554,7 +1555,7 @@
       <!-- LEFT: 2-TIER APP-SHELL SIDEBAR (GETTING STARTED + MODULE REFERENCE) -->
       <section class="master-list-panel">
         <div class="master-list-header">
-          <span id="results-count">Hiển thị: 16 Endpoints &amp; 1 Webhook</span>
+          <span id="results-count">Hiển thị: 21 Endpoints &amp; 1 Webhook</span>
           <span style="font-size: 11.5px; font-weight: 500;">Chọn mục để xem chi tiết ➔</span>
         </div>
         <div id="master-cards-list"></div>
@@ -1707,6 +1708,17 @@
         botCommand: "/mail",
         status: "LIVE",
         summary: "Thuê & gia hạn hộp thư iCloud Mail 7 ngày (hỗ trợ ân hạn 1 giờ), tạo lẻ MailFree, gắn email tự động vào Shopee (hỗ trợ proxy riêng) và đọc OTP/link xác nhận.",
+        gettingStartedFlow: [],
+        capabilityMatrix: null
+      },
+      {
+        id: "buyacc_v2",
+        name: "Mua ACC Shopee v2",
+        icon: "🛒",
+        routePrefix: "/api/v2/buyacc",
+        botCommand: "/buyacc",
+        status: "LIVE",
+        summary: "Mua tài khoản Shopee có sẵn đa phân loại tự động đồng bộ giá lẻ/sỉ & tồn kho trực tiếp từ hệ thống. Tự động kiểm định Live và làm mới cookie SPC_ST trước khi xuất kho. Chỉ thanh toán bằng TK Chính; đơn API lưu chung lịch sử /lsmua trên Bot với nhãn [API] trong 15 ngày.",
         gettingStartedFlow: [],
         capabilityMatrix: null
       }
@@ -2968,6 +2980,399 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { code: "MAIL_PROVIDER_BUSY", status: 503, retryable: true, desc: "Hàng đợi gắn email đang đầy tạm thời (chưa trừ phí).", retry: "Đọc header Retry-After rồi thử lại." },
           { code: "ATTACH_STATUS_UNKNOWN", status: 504, retryable: false, desc: "Mất kết nối ở bước xác minh sau khi gửi yêu cầu gắn email (trạng thái UNKNOWN_VERIFYING).", retry: "Tra cứu lại GET /api/v2/mail/orders/{order_id} trước khi gửi đơn mới." }
         ]
+      },
+      {
+        id: "19",
+        moduleId: "buyacc_v2",
+        kind: "http",
+        anchor: "buyacc-packages",
+        cat: "buyacc",
+        catName: "Kho Bán ACC",
+        method: "GET",
+        path: "/api/v2/buyacc/packages",
+        samplePath: "/api/v2/buyacc/packages",
+        name: "Danh Sách Phân Loại ACC & Tồn Kho",
+        scope: "buyacc:read",
+        authRequired: true,
+        idempotency: false,
+        rateCost: "Miễn phí",
+        summary: "Lấy động toàn bộ phân loại tài khoản Shopee đang mở bán kèm giá lẻ, bảng giá sỉ theo số lượng (bulk_tiers), điều kiện kiểm định và số lượng tồn khả dụng riêng cho kênh API (available_count).",
+        usageRules: [
+          "Danh sách gói, giá lẻ, mốc giá sỉ và trạng thái bật/tắt tự động đồng bộ theo thời gian thực — tuyệt đối không hardcode mã gói (pkg_code) hay giá tiền ở tool.",
+          "Truyền ?include_disabled=true để xem thêm các phân loại đang tạm tắt hoặc bảo trì (kèm cờ api_enabled).",
+          "Dùng max_order_qty và available_count để kiểm tra trần đặt hàng hợp lệ trước khi gọi POST /api/v2/buyacc/orders."
+        ],
+        params: [
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:read)." },
+          { loc: "Query", name: "include_disabled", type: "boolean", req: "Tùy chọn", desc: "Mặc định false. true để liệt kê cả gói đang tạm tắt/khóa lẻ trên API." }
+        ],
+        billingNote: "Miễn phí hoàn toàn.",
+        requestBodySample: null,
+        responseType: "json",
+        responseSample: `{
+  "ok": true,
+  "wallet_policy": "MAIN_BALANCE_ONLY",
+  "max_order_qty": 20,
+  "count": 1,
+  "packages": [
+    {
+      "pkg_code": "spnew",
+      "name": "Shopee New Live",
+      "description": "Tài khoản tạo sẵn đã kiểm định Live",
+      "base_price": 1500,
+      "price_formatted": "1,500 VNĐ",
+      "bulk_tiers": [
+        { "min_qty": 20, "unit_price": 1400 },
+        { "min_qty": 50, "unit_price": 1300 }
+      ],
+      "stock_available": 48,
+      "in_stock": true,
+      "api_enabled": true,
+      "check_badge": "Live Check"
+    }
+  ],
+  "message": "Đã tải danh sách phân loại ACC Shopee khả dụng."
+}`,
+        errorSample: `{
+  "ok": false,
+  "status": 503,
+  "error_code": "MAINTENANCE",
+  "title": "Dịch vụ đang tạm bảo trì",
+  "message": "Cổng Public API đang tạm bảo trì. Vui lòng thử lại sau.",
+  "detail": "Cổng Public API đang tạm bảo trì. Vui lòng thử lại sau.",
+  "retry_after": 30,
+  "request_id": "req_ba_01"
+}`,
+        fields: [
+          { name: "packages[].pkg_code", type: "string", desc: "Mã phân loại dùng để truyền vào POST /api/v2/buyacc/orders." },
+          { name: "packages[].base_price", type: "integer", desc: "Giá lẻ hiện tại (VNĐ/acc), đồng bộ sống từ hệ thống." },
+          { name: "packages[].bulk_tiers", type: "array", desc: "Mốc giá sỉ tự động theo số lượng đặt mua." },
+          { name: "packages[].stock_available", type: "integer", desc: "Số lượng ACC khả dụng trên kênh API." },
+          { name: "max_order_qty", type: "integer", desc: "Số lượng tối đa mỗi đơn theo hạng tài khoản hiện tại." }
+        ],
+        errors: [
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất đọc dữ liệu theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "MAINTENANCE", status: 503, retryable: true, desc: "Cổng hoặc module Mua ACC đang tạm bảo trì.", retry: "Đọc header Retry-After rồi thử lại." }
+        ]
+      },
+      {
+        id: "20",
+        moduleId: "buyacc_v2",
+        kind: "http",
+        anchor: "buyacc-orders-create",
+        cat: "buyacc",
+        catName: "Kho Bán ACC",
+        method: "POST",
+        path: "/api/v2/buyacc/orders",
+        samplePath: "/api/v2/buyacc/orders",
+        name: "Mua ACC Shopee Tự Động",
+        scope: "buyacc:buy",
+        authRequired: true,
+        idempotency: true,
+        rateCost: "Theo giá gói × số lượng giao OK",
+        summary: "Mua tài khoản Shopee tự động theo pkg_code và quantity. Hệ thống kiểm định Live & làm mới Cookie SPC_ST sống trước khi bàn giao; chỉ thu tiền số acc giao thành công, tự động hoàn 100% phần thiếu/trượt kiểm định về TK Chính.",
+        usageRules: [
+          "Đặt HTTP Read Timeout tối thiểu 90–120 giây vì hệ thống tự kiểm định Live và làm mới cookie từng acc trước khi xuất kho.",
+          "Khuyến nghị gửi kèm header Idempotency-Key (8–128 ký tự). Khóa được lưu tối thiểu 24 giờ và dọn định kỳ lúc 03:00 sáng hàng ngày — dùng lại cùng khóa khi retry để chống trừ tiền trùng.",
+          "Nếu xảy ra mất kết nối tạm hoặc đơn đang xử lý (HTTP 409 ORDER_PROCESSING), giữ nguyên Idempotency-Key và tra cứu lại GET /api/v2/buyacc/orders/{order_code} trước khi tạo đơn mới.",
+          "Chỉ thanh toán bằng TK Chính (MAIN_BALANCE_ONLY). Giá sỉ tự áp theo mốc; nếu giao đạt >= 85% mốc sỉ vẫn giữ giá sỉ đã chốt, dưới 85% tự tính lại theo bậc thực nhận và hoàn phần chênh.",
+          "Đơn mua qua API lưu chung trong lịch sử /lsmua trên Bot Telegram với nhãn [API] trong 15 ngày (không tự bắn tin nhắn spam). Nút 🗑️ Ẩn Lịch Sử trên Bot KHÔNG ẩn đơn bên API."
+        ],
+        params: [
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:buy)." },
+          { loc: "Header", name: "Idempotency-Key", type: "string", req: "Tùy chọn", desc: "Khóa chống trùng 8–128 ký tự (lưu tối thiểu 24h, dọn lúc 03:00 AM)." },
+          { loc: "Body JSON", name: "pkg_code", type: "string", req: "Bắt buộc", desc: "Mã phân loại lấy từ GET /api/v2/buyacc/packages." },
+          { loc: "Body JSON", name: "quantity", type: "integer", req: "Tùy chọn", desc: "Số lượng ACC muốn mua (mặc định 1, tối đa theo max_order_qty của hạng)." },
+          { loc: "Body JSON", name: "expected_max_unit_price", type: "integer", req: "Tùy chọn", desc: "Giá đơn vị tối đa chấp nhận (VNĐ); nếu giá hiện tại cao hơn trả 409 UNIT_PRICE_CHANGED (0đ trừ)." },
+          { loc: "Body JSON", name: "sync_customer_gsheet", type: "boolean", req: "Tùy chọn", desc: "Mặc định false để phản hồi nhanh nhất; true để đồng bộ thêm lên Google Sheet cá nhân đã gắn ở /reg." }
+        ],
+        billingNote: "100% Chỉ TK Chính. Tạm giữ trước theo tổng dự kiến, chỉ thu đúng số acc đạt chuẩn bàn giao, hoàn ngay 100% phần thiếu/lỗi về TK Chính.",
+        requestBodySample: `{
+  "pkg_code": "spnew",
+  "quantity": 2,
+  "expected_max_unit_price": 1500,
+  "sync_customer_gsheet": false
+}`,
+        responseType: "json",
+        responseSample: `{
+  "ok": true,
+  "order_code": "ACC-3012-A1B2C3",
+  "order_status": "COMPLETED",
+  "pkg_code": "spnew",
+  "requested_qty": 2,
+  "delivered_qty": 2,
+  "unit_price": 1500,
+  "settled_unit_price": 1500,
+  "total_charged": 3000,
+  "total_charged_formatted": "3,000 VNĐ",
+  "refunded_amount": 0,
+  "balance_after": 97000,
+  "balance_after_formatted": "97,000 VNĐ",
+  "wallet_used": "TK Chính",
+  "export_txt_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
+  "export_csv_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=csv",
+  "accounts": [
+    {
+      "username": "sample_user_01",
+      "password": "SamplePass@123",
+      "phone": "0912345678",
+      "spc_f": "SAMPLE_SPCF_VALUE",
+      "spc_f_combo": "SAMPLE_SPCF_VALUE|sample_user_01|SamplePass@123",
+      "spc_st": "SPC_ST=SAMPLE_COOKIE_VALUE",
+      "spc_st_refreshed": true,
+      "full_data": "sample_user_01|SamplePass@123|0912345678|SPC_F=SAMPLE_SPCF_VALUE|SPC_ST=SPC_ST=SAMPLE_COOKIE_VALUE",
+      "voucher_available": "",
+      "userid": "123456789",
+      "shopid": "987654321",
+      "nickname": "shop_demo",
+      "email": "",
+      "account_created_date": "2026-12-30",
+      "verified_phone": "0912345678",
+      "checkacc_status": "LIVE",
+      "checked_at": "2026-12-30 12:30:00"
+    }
+  ],
+  "message": "Đã bàn giao 2/2 tài khoản thành công."
+}`,
+        errorSample: `{
+  "ok": false,
+  "status": 409,
+  "error_code": "ORDER_PROCESSING",
+  "title": "Đơn hàng đang được xử lý",
+  "message": "Đơn hàng đang tiếp tục kiểm định và chốt tiền trên máy chủ. Vui lòng giữ nguyên Idempotency-Key và kiểm tra lại sau vài giây.",
+  "detail": "Đơn hàng đang tiếp tục kiểm định và chốt tiền trên máy chủ. Vui lòng giữ nguyên Idempotency-Key và kiểm tra lại sau vài giây.",
+  "order_code": "ACC-3012-A1B2C3",
+  "safe_to_retry_same_key": true,
+  "retry_after": 3,
+  "request_id": "req_ba_02"
+}`,
+        fields: [
+          { name: "order_code", type: "string", desc: "Mã đơn dạng ACC-DDMM-XXXXXX để tra cứu lại hoặc xuất file." },
+          { name: "order_status", type: "enum", desc: "COMPLETED (đủ số lượng) | PARTIAL (giao 1 phần, đã hoàn phần thiếu) | PROCESSING | REFUNDED." },
+          { name: "settled_unit_price", type: "integer", desc: "Đơn giá thực chốt sau khi kiểm tra ngưỡng 85% giá sỉ." },
+          { name: "accounts[]", type: "array", desc: "Danh sách tài khoản đã kiểm định (gồm username, password, phone, spc_f, spc_f_combo, spc_st, full_data...)." }
+        ],
+        errors: [
+          { code: "PACKAGE_NOT_FOUND", status: 404, retryable: false, desc: "Mã pkg_code không tồn tại.", retry: "Lấy lại danh sách từ GET /api/v2/buyacc/packages." },
+          { code: "PACKAGE_API_DISABLED", status: 503, retryable: false, desc: "Phân loại này đang tạm tắt riêng trên kênh API.", retry: "Đổi sang gói khác hoặc mua qua Bot /buyacc." },
+          { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Phân loại đang tạm bảo trì hoặc cập nhật giá.", retry: "Thử lại sau." },
+          { code: "PACKAGE_OUT_OF_STOCK", status: 503, retryable: true, desc: "Kho tạm hết tài khoản khả dụng cho kênh API.", retry: "Chờ bổ sung hàng hoặc chọn gói khác." },
+          { code: "INSUFFICIENT_STOCK", status: 409, retryable: false, desc: "Số lượng yêu cầu vượt quá tồn khả dụng hiện tại.", retry: "Giảm quantity theo available_count." },
+          { code: "UNIT_PRICE_CHANGED", status: 409, retryable: false, desc: "Đơn giá hiện tại cao hơn expected_max_unit_price (chưa trừ phí).", retry: "Gọi lại GET /packages để cập nhật giá mới." },
+          { code: "QUANTITY_EXCEEDS_LIMIT", status: 422, retryable: false, desc: "quantity vượt trần đặt hàng của hạng hiện tại.", retry: "Giảm quantity <= max_order_qty." },
+          { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Số dư TK Chính không đủ thanh toán đơn.", retry: "Nạp thêm tiền vào TK Chính." },
+          { code: "BUYER_ORDER_IN_FLIGHT", status: 429, retryable: true, desc: "Tài khoản đang đạt số đơn mua ACC chạy song song tối đa theo hạng.", retry: "Đợi đơn hiện tại hoàn tất rồi gửi tiếp." },
+          { code: "ORDER_PROCESSING", status: 409, retryable: true, desc: "Đơn đang được xử lý/kiểm định trên máy chủ (có safe_to_retry_same_key).", retry: "Đợi Retry-After rồi tra cứu GET /orders/{order_code} hoặc retry cùng Idempotency-Key." },
+          { code: "ALL_CANDIDATES_DISQUALIFIED", status: 503, retryable: true, desc: "Toàn bộ acc rút ra đều trượt kiểm định Live (đã hoàn 100% về TK Chính).", retry: "Thử lại sau khi kho nạp thêm hàng mới." },
+          { code: "IDEMPOTENCY_PAYLOAD_MISMATCH", status: 422, retryable: false, desc: "Trùng Idempotency-Key nhưng khác nội dung body.", retry: "Tạo Idempotency-Key mới cho yêu cầu khác." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất tạo đơn theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "SERVER_BUSY", status: 503, retryable: true, desc: "Hàng đợi xử lý mua ACC đang đầy tạm thời (chưa trừ phí).", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "TEMPORARY_ERROR", status: 503, retryable: true, desc: "Lỗi kết nối nội bộ tạm thời (đã hoàn tiền nếu phát sinh tạm giữ).", retry: "Thử lại sau vài giây." }
+        ]
+      },
+      {
+        id: "21",
+        moduleId: "buyacc_v2",
+        kind: "http",
+        anchor: "buyacc-orders-list",
+        cat: "buyacc",
+        catName: "Kho Bán ACC",
+        method: "GET",
+        path: "/api/v2/buyacc/orders",
+        samplePath: "/api/v2/buyacc/orders?limit=20",
+        name: "Lịch Sử Đơn Mua ACC (15 Ngày)",
+        scope: "buyacc:read",
+        authRequired: true,
+        idempotency: false,
+        rateCost: "Miễn phí",
+        summary: "Liệt kê lịch sử các đơn mua ACC qua API trong 15 ngày gần nhất với phân trang con trỏ (before_order_code). Các đơn bị bấm 🗑️ Ẩn Lịch Sử trên Bot Telegram vẫn được giữ nguyên tại đây.",
+        usageRules: [
+          "Chỉ trả về các đơn tạo qua kênh API (source='api'), không lẫn đơn mua tay trên Bot.",
+          "Dùng before_order_code = next_cursor từ trang trước để duyệt tiếp dữ liệu không trùng lặp.",
+          "Mặc định include_accounts=false cho phản hồi nhẹ; đặt include_accounts=true nếu cần lấy kèm danh sách acc."
+        ],
+        params: [
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:read)." },
+          { loc: "Query", name: "status", type: "string", req: "Tùy chọn", desc: "Lọc trạng thái: COMPLETED | PARTIAL | PROCESSING | REFUNDED." },
+          { loc: "Query", name: "pkg_code", type: "string", req: "Tùy chọn", desc: "Lọc theo mã phân loại." },
+          { loc: "Query", name: "limit", type: "integer", req: "Tùy chọn", desc: "Số bản ghi mỗi trang (1..100, mặc định 20)." },
+          { loc: "Query", name: "before_order_code", type: "string", req: "Tùy chọn", desc: "Con trỏ phân trang lấy các đơn cũ hơn mã này." },
+          { loc: "Query", name: "include_accounts", type: "boolean", req: "Tùy chọn", desc: "Mặc định false." }
+        ],
+        billingNote: "Miễn phí hoàn toàn.",
+        requestBodySample: null,
+        responseType: "json",
+        responseSample: `{
+  "ok": true,
+  "count": 1,
+  "next_before_order_code": null,
+  "retention_days": 15,
+  "orders": [
+    {
+      "order_code": "ACC-3012-A1B2C3",
+      "order_status": "COMPLETED",
+      "pkg_code": "spnew",
+      "requested_qty": 2,
+      "delivered_qty": 2,
+      "unit_price": 1500,
+      "settled_unit_price": 1500,
+      "total_cost": 3000,
+      "refunded_amount": 0,
+      "created_at": "2026-12-30 12:30:00"
+    }
+  ],
+  "message": "Đã tải lịch sử đơn mua ACC qua API."
+}`,
+        errorSample: `{
+  "ok": false,
+  "status": 429,
+  "error_code": "RATE_LIMITED",
+  "title": "Quá nhiều yêu cầu",
+  "message": "Bạn đang gọi API đọc quá nhanh so với hạng tài khoản. Vui lòng chờ rồi thử lại.",
+  "detail": "Bạn đang gọi API đọc quá nhanh so với hạng tài khoản. Vui lòng chờ rồi thử lại.",
+  "retry_after": 5,
+  "request_id": "req_ba_03"
+}`,
+        fields: [
+          { name: "orders[]", type: "array", desc: "Danh sách đơn mua ACC qua API trong 15 ngày gần nhất." },
+          { name: "next_before_order_code", type: "string|null", desc: "Truyền vào query before_order_code để lấy trang tiếp theo." },
+          { name: "retention_days", type: "integer", desc: "Số ngày lưu trữ lịch sử đơn mua (15 ngày)." }
+        ],
+        errors: [
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất đọc dữ liệu theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
+          { code: "MAINTENANCE", status: 503, retryable: true, desc: "Cổng hoặc module đang tạm bảo trì.", retry: "Thử lại sau." }
+        ]
+      },
+      {
+        id: "22",
+        moduleId: "buyacc_v2",
+        kind: "http",
+        anchor: "buyacc-orders-detail",
+        cat: "buyacc",
+        catName: "Kho Bán ACC",
+        method: "GET",
+        path: "/api/v2/buyacc/orders/{order_code}",
+        samplePath: "/api/v2/buyacc/orders/ACC-3012-A1B2C3",
+        name: "Chi Tiết Đơn Mua ACC (Graceful Drain)",
+        scope: "buyacc:read",
+        authRequired: true,
+        idempotency: false,
+        rateCost: "Miễn phí",
+        summary: "Tra cứu trạng thái và toàn bộ danh sách tài khoản đã mua của 1 đơn API cụ thể. Vẫn hoạt động kể cả khi module đang tạm tắt (Graceful Drain) để khách lấy nốt đơn đã tạo.",
+        usageRules: [
+          "Dùng để xác minh trạng thái cuối khi POST /orders gặp timeout mạng hoặc HTTP 409 ORDER_PROCESSING.",
+          "Khi order_status = PROCESSING, phản hồi có kèm header Retry-After: 3 — lặp lại sau 3–5 giây cho đến khi chuyển sang COMPLETED / PARTIAL / REFUNDED.",
+          "Đơn mua tay trên Bot Telegram sẽ trả 404 ORDER_NOT_FOUND tại endpoint này."
+        ],
+        params: [
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:read)." },
+          { loc: "Path", name: "order_code", type: "string", req: "Bắt buộc", desc: "Mã đơn dạng ACC-DDMM-XXXXXX." }
+        ],
+        billingNote: "Miễn phí hoàn toàn.",
+        requestBodySample: null,
+        responseType: "json",
+        responseSample: `{
+  "ok": true,
+  "order_code": "ACC-3012-A1B2C3",
+  "order_status": "COMPLETED",
+  "pkg_code": "spnew",
+  "requested_qty": 2,
+  "delivered_qty": 2,
+  "unit_price": 1500,
+  "settled_unit_price": 1500,
+  "total_cost": 3000,
+  "refunded_amount": 0,
+  "created_at": "2026-12-30 12:30:00",
+  "export_txt_url": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
+  "export_csv_url": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=csv",
+  "accounts": [
+    {
+      "username": "sample_user_01",
+      "password": "SamplePass@123",
+      "phone": "0912345678",
+      "spc_f": "SAMPLE_SPCF_VALUE",
+      "spc_f_combo": "SAMPLE_SPCF_VALUE|sample_user_01|SamplePass@123",
+      "spc_st": "SPC_ST=SAMPLE_COOKIE_VALUE",
+      "spc_st_refreshed": true,
+      "full_data": "sample_user_01|SamplePass@123|0912345678|SPC_F=SAMPLE_SPCF_VALUE|SPC_ST=SPC_ST=SAMPLE_COOKIE_VALUE",
+      "voucher_available": "",
+      "userid": "123456789",
+      "shopid": "987654321",
+      "nickname": "shop_demo",
+      "email": "",
+      "account_created_date": "2026-12-30",
+      "verified_phone": "0912345678",
+      "checkacc_status": "LIVE",
+      "checked_at": "2026-12-30 12:30:00"
+    }
+  ],
+  "message": "Đã tải chi tiết đơn mua ACC."
+}`,
+        errorSample: `{
+  "ok": false,
+  "status": 404,
+  "error_code": "ORDER_NOT_FOUND",
+  "title": "Không tìm thấy đơn hàng",
+  "message": "Không tìm thấy đơn mua ACC tương ứng thuộc tài khoản API này.",
+  "detail": "Không tìm thấy đơn mua ACC tương ứng thuộc tài khoản API này.",
+  "request_id": "req_ba_04"
+}`,
+        fields: [
+          { name: "order_status", type: "enum", desc: "PROCESSING | COMPLETED | PARTIAL | REFUNDED." },
+          { name: "accounts[]", type: "array", desc: "Danh sách đầy đủ các trường tài khoản đã bàn giao." }
+        ],
+        errors: [
+          { code: "ORDER_NOT_FOUND", status: 404, retryable: false, desc: "Không tìm thấy đơn API thuộc tài khoản này (hoặc đơn đã quá 15 ngày).", retry: "Kiểm tra lại order_code." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất đọc dữ liệu theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." }
+        ]
+      },
+      {
+        id: "23",
+        moduleId: "buyacc_v2",
+        kind: "http",
+        anchor: "buyacc-orders-export",
+        cat: "buyacc",
+        catName: "Kho Bán ACC",
+        method: "GET",
+        path: "/api/v2/buyacc/orders/{order_code}/export",
+        samplePath: "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
+        name: "Xuất File .TXT / .CSV Đơn Mua ACC",
+        scope: "buyacc:read",
+        authRequired: true,
+        idempotency: false,
+        rateCost: "Miễn phí",
+        summary: "Tải trực tiếp file .txt hoặc .csv (UTF-8 BOM mở đẹp trên Excel) chứa toàn bộ tài khoản của 1 đơn API trong vòng 15 ngày. Vẫn khả dụng khi module tạm tắt (Graceful Drain).",
+        usageRules: [
+          "Định dạng file .TXT xuất trường SPC_F thuần (username|password|phone|SPC_F|SPC_ST).",
+          "Định dạng file .CSV xuất cột SPC_F kèm định dạng combo spc_f|user|pass để dán nhanh vào các tool.",
+          "Đơn mua tay trên Bot Telegram trả 404 ORDER_NOT_FOUND tại endpoint này."
+        ],
+        params: [
+          { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:read)." },
+          { loc: "Path", name: "order_code", type: "string", req: "Bắt buộc", desc: "Mã đơn dạng ACC-DDMM-XXXXXX." },
+          { loc: "Query", name: "format", type: "string", req: "Tùy chọn", desc: "\"txt\" (mặc định) hoặc \"csv\"." }
+        ],
+        billingNote: "Miễn phí hoàn toàn.",
+        requestBodySample: null,
+        responseType: "text",
+        responseSample: `sample_user_01|SamplePass@123|0912345678|SAMPLE_SPCF_VALUE|SPC_ST=SAMPLE_COOKIE_VALUE`,
+        errorSample: `{
+  "ok": false,
+  "status": 404,
+  "error_code": "ORDER_NOT_FOUND",
+  "title": "Không tìm thấy đơn hàng",
+  "message": "Không tìm thấy dữ liệu xuất file cho đơn mua ACC này.",
+  "detail": "Không tìm thấy dữ liệu xuất file cho đơn mua ACC này.",
+  "request_id": "req_ba_05"
+}`,
+        fields: [
+          { name: "format=txt", type: "text/plain", desc: "Mỗi dòng 1 acc (username|password|phone|spc_f|spc_st)." },
+          { name: "format=csv", type: "text/csv", desc: "File CSV chuẩn UTF-8 BOM, cột spc_f dạng spc_f|user|pass." }
+        ],
+        errors: [
+          { code: "ORDER_NOT_FOUND", status: 404, retryable: false, desc: "Không tìm thấy đơn API thuộc tài khoản này hoặc chưa có acc nào để xuất.", retry: "Kiểm tra lại order_code." },
+          { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất tải file theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." }
+        ]
       }
     ];
 
@@ -3097,7 +3502,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         return item.samplePath || 'https://your-server.com/webhooks/sfast';
       }
       const base = getBaseUrl();
-      const sp = (item.samplePath || item.path || '').replace('{order_id}', 'SIM-2311-849201');
+      const sp = (item.samplePath || item.path || '').replace('{order_id}', 'SIM-2311-849201').replace('{order_code}', 'ACC-3012-A1B2C3');
       return `${base}${sp}`;
     }
 
@@ -4290,6 +4695,14 @@ while time.time() < deadline + 5:
         `- \`GET ${base}/api/v2/mail/icloud/aliases?filter=all&page=1&page_size=20\` (\`mail:read\`) — Danh sách Mail iCloud đã thuê (\`filter\`: \`active | expiring | expired | all | all_history\`).`,
         `- \`POST ${base}/api/v2/mail/icloud/aliases/{alias_id}/renew\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`) — Gia hạn +7 ngày (hỗ trợ cửa sổ ân hạn 1 giờ = \`3600s\`). Giá \`350đ/+7 ngày\`, **chỉ trừ TK Chính**.`,
         `- \`POST ${base}/api/v2/mail/read\` (\`mail:read\`, **CẤM** truyền \`Idempotency-Key\`) — Đọc OTP/link Shopee. Body: \`{"source_type": "icloud" | "mailfree", "email": "...", "password": "..."}\` (\`password\` bắt buộc cho \`mailfree\`). Phí \`10đ/lần có thư\` (\`mail_found: false\` = \`0đ\`), hỗ trợ đa ví (Lượt Miễn Phí → Gói Combo → TK Khuyến Mãi → TK Chính). Trả \`charged_amount\`, \`wallet_used\`, \`balance_after\`, \`bonus_balance_after\`.`,
+        ``,
+        `## 5. MODULE 3: MUA ACC SHOPEE (\`/api/v2/buyacc/*\`)`,
+        `- **Chỉ thanh toán bằng TK Chính** (\`MAIN_BALANCE_ONLY\`). Đồng bộ động giá lẻ, giá sỉ và tồn kho thời gian thực.`,
+        `- \`GET ${base}/api/v2/buyacc/packages\` (\`buyacc:read\`) — Lấy danh sách phân loại (\`pkg_code\`, \`base_price\`, \`bulk_tiers\`, \`stock_available\`, \`max_order_qty\`).`,
+        `- \`POST ${base}/api/v2/buyacc/orders\` (\`buyacc:buy\`, tùy chọn \`Idempotency-Key\` lưu tối thiểu \`24h\`, timeout khuyến nghị \`90–120s\`) — Body: \`{"pkg_code": "...", "quantity": 2, "expected_max_unit_price": 1500, "sync_customer_gsheet": false}\`. Hoàn \`100%\` phần thiếu/trượt kiểm định; giữ giá sỉ nếu giao \`>= 85%\` mốc.`,
+        `- \`GET ${base}/api/v2/buyacc/orders?limit=20\` (\`buyacc:read\`) — Lịch sử đơn API 15 ngày (phân trang \`before_order_code\`; không bị ẩn bởi nút Ẩn Lịch Sử trên Bot).`,
+        `- \`GET ${base}/api/v2/buyacc/orders/{order_code}\` (\`buyacc:read\`) — Chi tiết đơn & danh sách acc (Graceful Drain).`,
+        `- \`GET ${base}/api/v2/buyacc/orders/{order_code}/export?format=txt|csv\` (\`buyacc:read\`) — Xuất file \`.TXT\` (SPC_F thuần) hoặc \`.CSV\` (SPC_F dạng \`spc_f|user|pass\`).`,
       ].join('\n');
     }
 
