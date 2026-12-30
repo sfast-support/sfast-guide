@@ -1505,7 +1505,7 @@
         <div class="search-wrapper">
           <span class="search-icon-left">🔍</span>
           <input type="text" id="search-input" class="search-input"
-            placeholder="Tìm kiếm nhanh 20 Endpoints & Webhook (VD: /orders, /mail, /buyacc, export, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
+            placeholder="Tìm kiếm nhanh 21 Endpoints & Webhook (VD: /orders, /mail, /buyacc, export, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
             autocomplete="off">
           <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()">✕</button>
         </div>
@@ -1513,7 +1513,7 @@
         <div class="filter-bar-unified">
           <div class="cat-scroll-container" id="category-scroll">
             <button class="cat-pill" data-cat="start" onclick="selectGettingStarted(this)">🚀 Bắt Đầu Tích Hợp</button>
-            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (20)</button>
+            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (21)</button>
             <button class="cat-pill" data-cat="platform" onclick="selectCategory('platform', this)">1. Hệ Thống &amp; Ví (2)</button>
             <button class="cat-pill" data-cat="catalog" onclick="selectCategory('catalog', this)">2. Bảng Giá &amp; Kho SIM (2)</button>
             <button class="cat-pill" data-cat="orders" onclick="selectCategory('orders', this)">3. Thuê Số &amp; Lấy OTP (4)</button>
@@ -1524,7 +1524,7 @@
 
           <div class="filter-pills-row" id="method-filter-row">
             <button class="filter-pill active" data-method="ALL" onclick="selectMethodFilter('ALL', this)">Mọi Method</button>
-            <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (13)</button>
+            <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (14)</button>
             <button class="filter-pill" data-method="POST" onclick="selectMethodFilter('POST', this)">🔵 POST (7)</button>
             <button class="filter-pill" data-method="WEBHOOK" onclick="selectMethodFilter('WEBHOOK', this)">🟣 WEBHOOK (1)</button>
           </div>
@@ -1555,7 +1555,7 @@
       <!-- LEFT: 2-TIER APP-SHELL SIDEBAR (GETTING STARTED + MODULE REFERENCE) -->
       <section class="master-list-panel">
         <div class="master-list-header">
-          <span id="results-count">Hiển thị: 20 Endpoints &amp; 1 Webhook</span>
+          <span id="results-count">Hiển thị: 21 Endpoints &amp; 1 Webhook</span>
           <span style="font-size: 11.5px; font-weight: 500;">Chọn mục để xem chi tiết ➔</span>
         </div>
         <div id="master-cards-list"></div>
@@ -1724,7 +1724,7 @@
       }
     ];
 
-    // 20 HTTP ENDPOINTS (13 GET + 7 POST) + 1 OUTBOUND WEBHOOK REFERENCE (100% DATA-DRIVEN SCHEMA)
+    // 21 HTTP ENDPOINTS (14 GET + 7 POST) + 1 OUTBOUND WEBHOOK REFERENCE (100% DATA-DRIVEN SCHEMA)
     const API_ENDPOINTS_DATA = [
       {
         id: "01",
@@ -3599,6 +3599,18 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       copyText(cmd, 'Đã sao chép lệnh cURL kèm chữ ký HMAC!', null, btn);
     }
 
+    function toPythonLiteral(val) {
+      if (val === null || val === undefined) return 'None';
+      if (typeof val === 'boolean') return val ? 'True' : 'False';
+      if (typeof val === 'number') return String(val);
+      if (typeof val === 'string') return JSON.stringify(val);
+      if (Array.isArray(val)) return `[${val.map(toPythonLiteral).join(', ')}]`;
+      if (typeof val === 'object') {
+        return `{${Object.entries(val).map(([k, v]) => `${JSON.stringify(k)}: ${toPythonLiteral(v)}`).join(', ')}}`;
+      }
+      return 'None';
+    }
+
     // 100% DATA-DRIVEN 4-LANGUAGE × DUAL-AUTH CODE GENERATOR ([R12-04])
     function buildCodeSnippet(item, lang, authMode = activeAuthMode) {
       const fullUrl = getEndpointSampleUrl(item);
@@ -3610,6 +3622,10 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         ? (hasBodyObj ? JSON.stringify(normalizedBodyObj) : '')
         : '';
       const isBinary = item.responseType === 'binary';
+      const isText = item.responseType === 'text';
+      const pyPayloadExpr = hasBodyObj ? toPythonLiteral(normalizedBodyObj) : '{}';
+      const pyRespExpr = isBinary ? 'len(resp.content)' : (isText ? 'resp.text' : 'resp.json()');
+      const nodeRespExpr = isBinary ? 'arrayBuffer()' : (isText ? 'text()' : 'json()');
 
       // 1. OUTBOUND WEBHOOK RECEIVER VERIFICATION SNIPPETS (kind === 'webhook')
       if (item.kind === 'webhook') {
@@ -3692,7 +3708,7 @@ url = "${fullUrl}"
 api_key = "YOUR_API_KEY"
 hmac_secret = "YOUR_SECRET_KEY"
 
-${isPost && hasBodyObj ? `payload = ${JSON.stringify(item.requestBodySample)}\nraw_body = json.dumps(payload, separators=(",", ":")).encode("utf-8")` : 'raw_body = b""'}
+${isPost && hasBodyObj ? `payload = ${pyPayloadExpr}\nraw_body = json.dumps(payload, separators=(",", ":")).encode("utf-8")` : 'raw_body = b""'}
 ts = str(int(time.time()))
 nonce = f"nonce_{uuid.uuid4().hex[:12]}"
 url_path = urllib.parse.urlsplit(url).path  # Chỉ ký url.path, không kèm ?query
@@ -3707,7 +3723,7 @@ headers = {
     "X-Signature": sig${item.idempotency ? ',\n    "Idempotency-Key": str(uuid.uuid4())' : ''}${isPost && hasBodyObj ? ',\n    "Content-Type": "application/json"' : ''}
 }
 resp = requests.${isPost ? 'post(url, headers=headers, data=raw_body, timeout=120)' : 'get(url, headers=headers, timeout=30)'}
-print(resp.status_code, ${isBinary ? 'len(resp.content)' : 'resp.json()'})`;
+print(resp.status_code, ${pyRespExpr})`;
         }
 
         if (lang === 'node') {
@@ -3734,7 +3750,7 @@ const response = await fetch(url, {
     "X-Signature": sig${item.idempotency ? ',\n    "Idempotency-Key": crypto.randomUUID()' : ''}${isPost && hasBodyObj ? ',\n    "Content-Type": "application/json"' : ''}
   }${isPost && hasBodyObj ? ',\n  body: rawBody' : ''}
 });
-const data = await response.${isBinary ? 'arrayBuffer()' : 'json()'};
+const data = await response.${nodeRespExpr};
 console.log(response.status, data);`;
         }
 
@@ -3795,7 +3811,7 @@ Console.WriteLine((int)resp.StatusCode + " " + await resp.Content.ReadAsStringAs
 
 url = "${fullUrl}"
 headers = ${headersBlock}
-payload = ${hasBodyObj ? JSON.stringify(item.requestBodySample) : '{}'}
+payload = ${pyPayloadExpr}
 
 resp = requests.post(url, headers=headers, json=payload, timeout=120)
 print(resp.status_code, resp.json())`;
@@ -3806,7 +3822,7 @@ url = "${fullUrl}"
 headers = ${headersBlock}
 
 resp = requests.get(url, headers=headers, timeout=30)
-print(resp.status_code, ${isBinary ? 'len(resp.content)' : 'resp.json()'})`;
+print(resp.status_code, ${pyRespExpr})`;
       }
 
       if (lang === 'node') {
@@ -3825,7 +3841,7 @@ print(resp.status_code, ${isBinary ? 'len(resp.content)' : 'resp.json()'})`;
   method: "${item.method}",
   headers: ${headersBlock}${isPost && hasBodyObj ? `,\n  body: JSON.stringify(${JSON.stringify(item.requestBodySample)})` : ''}
 });
-const data = await response.${isBinary ? 'arrayBuffer()' : 'json()'};
+const data = await response.${nodeRespExpr};
 console.log(response.status, data);`;
       }
 
