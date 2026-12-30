@@ -2996,11 +2996,11 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         authRequired: true,
         idempotency: false,
         rateCost: "Miễn phí",
-        summary: "Lấy động toàn bộ phân loại tài khoản Shopee đang mở bán kèm giá lẻ, bảng giá sỉ theo số lượng (bulk_tiers), điều kiện kiểm định và số lượng tồn khả dụng riêng cho kênh API (available_count).",
+        summary: "Lấy động toàn bộ phân loại tài khoản Shopee đang mở bán kèm giá lẻ, bảng giá sỉ theo số lượng (bulk_tiers), điều kiện kiểm định và số lượng tồn khả dụng riêng cho kênh API (stock_available).",
         usageRules: [
           "Danh sách gói, giá lẻ, mốc giá sỉ và trạng thái bật/tắt tự động đồng bộ theo thời gian thực — tuyệt đối không hardcode mã gói (pkg_code) hay giá tiền ở tool.",
           "Truyền ?include_disabled=true để xem thêm các phân loại đang tạm tắt hoặc bảo trì (kèm cờ api_enabled).",
-          "Dùng max_order_qty và available_count để kiểm tra trần đặt hàng hợp lệ trước khi gọi POST /api/v2/buyacc/orders."
+          "Dùng max_qty_per_order và stock_available để kiểm tra trần đặt hàng hợp lệ trước khi gọi POST /api/v2/buyacc/orders."
         ],
         params: [
           { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:read)." },
@@ -3012,7 +3012,9 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         responseSample: `{
   "ok": true,
   "wallet_policy": "MAIN_BALANCE_ONLY",
-  "max_order_qty": 20,
+  "retention_days": 15,
+  "max_qty_per_order": 20,
+  "disabled_pkg_codes": [],
   "count": 1,
   "packages": [
     {
@@ -3030,8 +3032,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "api_enabled": true,
       "check_badge": "Live Check"
     }
-  ],
-  "message": "Đã tải danh sách phân loại ACC Shopee khả dụng."
+  ]
 }`,
         errorSample: `{
   "ok": false,
@@ -3048,7 +3049,9 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { name: "packages[].base_price", type: "integer", desc: "Giá lẻ hiện tại (VNĐ/acc), đồng bộ sống từ hệ thống." },
           { name: "packages[].bulk_tiers", type: "array", desc: "Mốc giá sỉ tự động theo số lượng đặt mua." },
           { name: "packages[].stock_available", type: "integer", desc: "Số lượng ACC khả dụng trên kênh API." },
-          { name: "max_order_qty", type: "integer", desc: "Số lượng tối đa mỗi đơn theo hạng tài khoản hiện tại." }
+          { name: "max_qty_per_order", type: "integer", desc: "Số lượng tối đa mỗi đơn theo hạng tài khoản hiện tại." },
+          { name: "retention_days", type: "integer", desc: "Số ngày lưu trữ lịch sử đơn mua (15 ngày)." },
+          { name: "disabled_pkg_codes", type: "array", desc: "Danh sách mã phân loại đang tạm tắt riêng trên kênh API." }
         ],
         errors: [
           { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất đọc dữ liệu theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
@@ -3082,7 +3085,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Header", name: "Authorization", type: "string", req: "Bắt buộc", desc: "Bearer YOUR_API_KEY (scope: buyacc:buy)." },
           { loc: "Header", name: "Idempotency-Key", type: "string", req: "Tùy chọn", desc: "Khóa chống trùng 8–128 ký tự (lưu tối thiểu 24h, dọn lúc 03:00 AM)." },
           { loc: "Body JSON", name: "pkg_code", type: "string", req: "Bắt buộc", desc: "Mã phân loại lấy từ GET /api/v2/buyacc/packages." },
-          { loc: "Body JSON", name: "quantity", type: "integer", req: "Tùy chọn", desc: "Số lượng ACC muốn mua (mặc định 1, tối đa theo max_order_qty của hạng)." },
+          { loc: "Body JSON", name: "quantity", type: "integer", req: "Tùy chọn", desc: "Số lượng ACC muốn mua (mặc định 1, tối đa theo max_qty_per_order của hạng)." },
           { loc: "Body JSON", name: "expected_max_unit_price", type: "integer", req: "Tùy chọn", desc: "Giá đơn vị tối đa chấp nhận (VNĐ); nếu giá hiện tại cao hơn trả 409 UNIT_PRICE_CHANGED (0đ trừ)." },
           { loc: "Body JSON", name: "sync_customer_gsheet", type: "boolean", req: "Tùy chọn", desc: "Mặc định false để phản hồi nhanh nhất; true để đồng bộ thêm lên Google Sheet cá nhân đã gắn ở /reg." }
         ],
@@ -3101,14 +3104,19 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
   "pkg_code": "spnew",
   "requested_qty": 2,
   "delivered_qty": 2,
+  "unfulfilled_qty": 0,
+  "base_price": 1500,
+  "booked_unit_price": 1500,
   "unit_price": 1500,
-  "settled_unit_price": 1500,
+  "tier_adjusted": false,
   "total_charged": 3000,
   "total_charged_formatted": "3,000 VNĐ",
   "refunded_amount": 0,
+  "saved_total": 0,
+  "wallet_used": "TK Chính",
   "balance_after": 97000,
   "balance_after_formatted": "97,000 VNĐ",
-  "wallet_used": "TK Chính",
+  "retention_days": 15,
   "export_txt_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
   "export_csv_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=csv",
   "accounts": [
@@ -3131,8 +3139,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "checkacc_status": "LIVE",
       "checked_at": "2026-12-30 12:30:00"
     }
-  ],
-  "message": "Đã bàn giao 2/2 tài khoản thành công."
+  ]
 }`,
         errorSample: `{
   "ok": false,
@@ -3149,7 +3156,9 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         fields: [
           { name: "order_code", type: "string", desc: "Mã đơn dạng ACC-DDMM-XXXXXX để tra cứu lại hoặc xuất file." },
           { name: "order_status", type: "enum", desc: "COMPLETED (đủ số lượng) | PARTIAL (giao 1 phần, đã hoàn phần thiếu) | PROCESSING | REFUNDED." },
-          { name: "settled_unit_price", type: "integer", desc: "Đơn giá thực chốt sau khi kiểm tra ngưỡng 85% giá sỉ." },
+          { name: "unit_price", type: "integer", desc: "Đơn giá thực chốt sau khi kiểm tra ngưỡng 85% giá sỉ." },
+          { name: "booked_unit_price", type: "integer", desc: "Đơn giá tạm tính lúc đặt đơn theo số lượng yêu cầu." },
+          { name: "total_charged", type: "integer", desc: "Tổng tiền thực trừ vào TK Chính sau khi đã hoàn phần thiếu (nếu có)." },
           { name: "accounts[]", type: "array", desc: "Danh sách tài khoản đã kiểm định (gồm username, password, phone, spc_f, spc_f_combo, spc_st, full_data...)." }
         ],
         errors: [
@@ -3157,9 +3166,9 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { code: "PACKAGE_API_DISABLED", status: 503, retryable: false, desc: "Phân loại này đang tạm tắt riêng trên kênh API.", retry: "Đổi sang gói khác hoặc mua qua Bot /buyacc." },
           { code: "PACKAGE_MAINTENANCE", status: 503, retryable: true, desc: "Phân loại đang tạm bảo trì hoặc cập nhật giá.", retry: "Thử lại sau." },
           { code: "PACKAGE_OUT_OF_STOCK", status: 503, retryable: true, desc: "Kho tạm hết tài khoản khả dụng cho kênh API.", retry: "Chờ bổ sung hàng hoặc chọn gói khác." },
-          { code: "INSUFFICIENT_STOCK", status: 409, retryable: false, desc: "Số lượng yêu cầu vượt quá tồn khả dụng hiện tại.", retry: "Giảm quantity theo available_count." },
+          { code: "INSUFFICIENT_STOCK", status: 409, retryable: false, desc: "Số lượng yêu cầu vượt quá tồn khả dụng hiện tại.", retry: "Giảm quantity theo stock_available." },
           { code: "UNIT_PRICE_CHANGED", status: 409, retryable: false, desc: "Đơn giá hiện tại cao hơn expected_max_unit_price (chưa trừ phí).", retry: "Gọi lại GET /packages để cập nhật giá mới." },
-          { code: "QUANTITY_EXCEEDS_LIMIT", status: 422, retryable: false, desc: "quantity vượt trần đặt hàng của hạng hiện tại.", retry: "Giảm quantity <= max_order_qty." },
+          { code: "QUANTITY_EXCEEDS_LIMIT", status: 422, retryable: false, desc: "quantity vượt trần đặt hàng của hạng hiện tại.", retry: "Giảm quantity <= max_qty_per_order." },
           { code: "INSUFFICIENT_BALANCE", status: 402, retryable: false, desc: "Số dư TK Chính không đủ thanh toán đơn.", retry: "Nạp thêm tiền vào TK Chính." },
           { code: "BUYER_ORDER_IN_FLIGHT", status: 429, retryable: true, desc: "Tài khoản đang đạt số đơn mua ACC chạy song song tối đa theo hạng.", retry: "Đợi đơn hiện tại hoàn tất rồi gửi tiếp." },
           { code: "ORDER_PROCESSING", status: 409, retryable: true, desc: "Đơn đang được xử lý/kiểm định trên máy chủ (có safe_to_retry_same_key).", retry: "Đợi Retry-After rồi tra cứu GET /orders/{order_code} hoặc retry cùng Idempotency-Key." },
@@ -3188,7 +3197,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         summary: "Liệt kê lịch sử các đơn mua ACC qua API trong 15 ngày gần nhất với phân trang con trỏ (before_order_code). Các đơn bị bấm 🗑️ Ẩn Lịch Sử trên Bot Telegram vẫn được giữ nguyên tại đây.",
         usageRules: [
           "Chỉ trả về các đơn tạo qua kênh API (source='api'), không lẫn đơn mua tay trên Bot.",
-          "Dùng before_order_code = next_cursor từ trang trước để duyệt tiếp dữ liệu không trùng lặp.",
+          "Dùng before_order_code = next_before_order_code từ trang trước để duyệt tiếp dữ liệu không trùng lặp.",
           "Mặc định include_accounts=false cho phản hồi nhẹ; đặt include_accounts=true nếu cần lấy kèm danh sách acc."
         ],
         params: [
@@ -3214,14 +3223,22 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "pkg_code": "spnew",
       "requested_qty": 2,
       "delivered_qty": 2,
+      "unfulfilled_qty": 0,
+      "base_price": 1500,
+      "booked_unit_price": 1500,
       "unit_price": 1500,
-      "settled_unit_price": 1500,
-      "total_cost": 3000,
+      "tier_adjusted": false,
+      "total_charged": 3000,
+      "total_charged_formatted": "3,000 VNĐ",
       "refunded_amount": 0,
-      "created_at": "2026-12-30 12:30:00"
+      "saved_total": 0,
+      "wallet_used": "TK Chính",
+      "retention_days": 15,
+      "created_at": "2026-12-30 12:30:00",
+      "export_txt_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
+      "export_csv_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=csv"
     }
-  ],
-  "message": "Đã tải lịch sử đơn mua ACC qua API."
+  ]
 }`,
         errorSample: `{
   "ok": false,
@@ -3278,13 +3295,20 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
   "pkg_code": "spnew",
   "requested_qty": 2,
   "delivered_qty": 2,
+  "unfulfilled_qty": 0,
+  "base_price": 1500,
+  "booked_unit_price": 1500,
   "unit_price": 1500,
-  "settled_unit_price": 1500,
-  "total_cost": 3000,
+  "tier_adjusted": false,
+  "total_charged": 3000,
+  "total_charged_formatted": "3,000 VNĐ",
   "refunded_amount": 0,
+  "saved_total": 0,
+  "wallet_used": "TK Chính",
+  "retention_days": 15,
   "created_at": "2026-12-30 12:30:00",
-  "export_txt_url": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
-  "export_csv_url": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=csv",
+  "export_txt_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=txt",
+  "export_csv_endpoint": "/api/v2/buyacc/orders/ACC-3012-A1B2C3/export?format=csv",
   "accounts": [
     {
       "username": "sample_user_01",
@@ -3305,8 +3329,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "checkacc_status": "LIVE",
       "checked_at": "2026-12-30 12:30:00"
     }
-  ],
-  "message": "Đã tải chi tiết đơn mua ACC."
+  ]
 }`,
         errorSample: `{
   "ok": false,
@@ -4698,7 +4721,7 @@ while time.time() < deadline + 5:
         ``,
         `## 5. MODULE 3: MUA ACC SHOPEE (\`/api/v2/buyacc/*\`)`,
         `- **Chỉ thanh toán bằng TK Chính** (\`MAIN_BALANCE_ONLY\`). Đồng bộ động giá lẻ, giá sỉ và tồn kho thời gian thực.`,
-        `- \`GET ${base}/api/v2/buyacc/packages\` (\`buyacc:read\`) — Lấy danh sách phân loại (\`pkg_code\`, \`base_price\`, \`bulk_tiers\`, \`stock_available\`, \`max_order_qty\`).`,
+        `- \`GET ${base}/api/v2/buyacc/packages\` (\`buyacc:read\`) — Lấy danh sách phân loại (\`pkg_code\`, \`base_price\`, \`bulk_tiers\`, \`stock_available\`, \`max_qty_per_order\`).`,
         `- \`POST ${base}/api/v2/buyacc/orders\` (\`buyacc:buy\`, tùy chọn \`Idempotency-Key\` lưu tối thiểu \`24h\`, timeout khuyến nghị \`90–120s\`) — Body: \`{"pkg_code": "...", "quantity": 2, "expected_max_unit_price": 1500, "sync_customer_gsheet": false}\`. Hoàn \`100%\` phần thiếu/trượt kiểm định; giữ giá sỉ nếu giao \`>= 85%\` mốc.`,
         `- \`GET ${base}/api/v2/buyacc/orders?limit=20\` (\`buyacc:read\`) — Lịch sử đơn API 15 ngày (phân trang \`before_order_code\`; không bị ẩn bởi nút Ẩn Lịch Sử trên Bot).`,
         `- \`GET ${base}/api/v2/buyacc/orders/{order_code}\` (\`buyacc:read\`) — Chi tiết đơn & danh sách acc (Graceful Drain).`,
