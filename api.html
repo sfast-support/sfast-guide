@@ -1505,7 +1505,7 @@
         <div class="search-wrapper">
           <span class="search-icon-left">🔍</span>
           <input type="text" id="search-input" class="search-input"
-            placeholder="Tìm kiếm nhanh 21 Endpoints & Webhook (VD: /orders, /mail, /buyacc, export, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
+            placeholder="Tìm kiếm nhanh 20 Endpoints & Webhook (VD: /orders, /mail, /buyacc, export, attach, renew, rehire, balance, HMAC, NO_STOCK...)"
             autocomplete="off">
           <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()">✕</button>
         </div>
@@ -1513,7 +1513,7 @@
         <div class="filter-bar-unified">
           <div class="cat-scroll-container" id="category-scroll">
             <button class="cat-pill" data-cat="start" onclick="selectGettingStarted(this)">🚀 Bắt Đầu Tích Hợp</button>
-            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (21)</button>
+            <button class="cat-pill active" data-cat="all" onclick="selectCategory('all', this)">Tất cả (20)</button>
             <button class="cat-pill" data-cat="platform" onclick="selectCategory('platform', this)">1. Hệ Thống &amp; Ví (2)</button>
             <button class="cat-pill" data-cat="catalog" onclick="selectCategory('catalog', this)">2. Bảng Giá &amp; Kho SIM (2)</button>
             <button class="cat-pill" data-cat="orders" onclick="selectCategory('orders', this)">3. Thuê Số &amp; Lấy OTP (4)</button>
@@ -1524,7 +1524,7 @@
 
           <div class="filter-pills-row" id="method-filter-row">
             <button class="filter-pill active" data-method="ALL" onclick="selectMethodFilter('ALL', this)">Mọi Method</button>
-            <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (14)</button>
+            <button class="filter-pill" data-method="GET" onclick="selectMethodFilter('GET', this)">🟢 GET (13)</button>
             <button class="filter-pill" data-method="POST" onclick="selectMethodFilter('POST', this)">🔵 POST (7)</button>
             <button class="filter-pill" data-method="WEBHOOK" onclick="selectMethodFilter('WEBHOOK', this)">🟣 WEBHOOK (1)</button>
           </div>
@@ -1555,7 +1555,7 @@
       <!-- LEFT: 2-TIER APP-SHELL SIDEBAR (GETTING STARTED + MODULE REFERENCE) -->
       <section class="master-list-panel">
         <div class="master-list-header">
-          <span id="results-count">Hiển thị: 21 Endpoints &amp; 1 Webhook</span>
+          <span id="results-count">Hiển thị: 20 Endpoints &amp; 1 Webhook</span>
           <span style="font-size: 11.5px; font-weight: 500;">Chọn mục để xem chi tiết ➔</span>
         </div>
         <div id="master-cards-list"></div>
@@ -1724,7 +1724,7 @@
       }
     ];
 
-    // 10 HTTP ENDPOINTS + 1 OUTBOUND WEBHOOK REFERENCE (100% DATA-DRIVEN SCHEMA)
+    // 20 HTTP ENDPOINTS (13 GET + 7 POST) + 1 OUTBOUND WEBHOOK REFERENCE (100% DATA-DRIVEN SCHEMA)
     const API_ENDPOINTS_DATA = [
       {
         id: "01",
@@ -2575,9 +2575,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Body JSON", name: "product_type", type: "string", req: "Tùy chọn", desc: "\"icloud_rent\" (mặc định) hoặc \"mailfree_create\"." }
         ],
         billingNote: "Giá đồng bộ động theo Bot /mail (mặc định iCloud 350 VNĐ/7 ngày chỉ TK Chính; MailFree 50 VNĐ hỗ trợ Đa ví).",
-        requestBodySample: `{
-  "product_type": "icloud_rent"
-}`,
+        requestBodySample: { "product_type": "icloud_rent" },
         responseType: "json",
         responseSample: `{
   "ok": true,
@@ -2840,10 +2838,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Body JSON", name: "password", type: "string", req: "Khi mailfree", desc: "Mật khẩu hộp thư (bắt buộc nếu source_type = \"mailfree\")." }
         ],
         billingNote: "10 VNĐ mỗi lần đọc có thư (mail_found: true). Ưu tiên trừ: Lượt Miễn Phí → Gói Combo → TK Khuyến Mãi → TK Chính (đọc từ Free/Combo trả charged_amount: 0). Trống/lỗi = 0đ.",
-        requestBodySample: `{
-  "source_type": "icloud",
-  "email": "abc123@icloud.com"
-}`,
+        requestBodySample: { "source_type": "icloud", "email": "abc123@icloud.com" },
         responseType: "json",
         responseSample: `{
   "ok": true,
@@ -2926,11 +2921,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Body JSON", name: "proxy", type: "string", req: "Tùy chọn", desc: "Proxy riêng HTTP/SOCKS5 dạng ip:port, ip:port:user:pass, http://... hoặc socks5://..." }
         ],
         billingNote: "Giá đồng bộ sống theo Bot /mail: iCloud 350đ/7d (TK Chính, fail vẫn giữ alias) · MailFree 50đ (Đa ví, tạm giữ & fail hoàn 100%) · Tự cung cấp 80đ (Đa ví, tạm giữ & fail hoàn 100%).",
-        requestBodySample: `{
-  "email_mode": "mailfree",
-  "cookie": "SPC_ST=YOUR_SHOPEE_COOKIE",
-  "proxy": "1.2.3.4:8080:user:pass"
-}`,
+        requestBodySample: { "email_mode": "mailfree", "cookie": "SPC_ST=YOUR_SHOPEE_COOKIE", "proxy": "1.2.3.4:8080:user:pass" },
         responseType: "json",
         responseSample: `{
   "ok": true,
@@ -3090,12 +3081,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Body JSON", name: "sync_customer_gsheet", type: "boolean", req: "Tùy chọn", desc: "Mặc định false để phản hồi nhanh nhất; true để đồng bộ thêm lên Google Sheet cá nhân đã gắn ở /reg." }
         ],
         billingNote: "100% Chỉ TK Chính. Tạm giữ trước theo tổng dự kiến, chỉ thu đúng số acc đạt chuẩn bàn giao, hoàn ngay 100% phần thiếu/lỗi về TK Chính.",
-        requestBodySample: `{
-  "pkg_code": "spnew",
-  "quantity": 2,
-  "expected_max_unit_price": 1500,
-  "sync_customer_gsheet": false
-}`,
+        requestBodySample: { "pkg_code": "spnew", "quantity": 2, "expected_max_unit_price": 1500, "sync_customer_gsheet": false },
         responseType: "json",
         responseSample: `{
   "ok": true,
@@ -3525,7 +3511,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
         return item.samplePath || 'https://your-server.com/webhooks/sfast';
       }
       const base = getBaseUrl();
-      const sp = (item.samplePath || item.path || '').replace('{order_id}', 'SIM-2311-849201').replace('{order_code}', 'ACC-3012-A1B2C3');
+      const sp = (item.samplePath || item.path || '').replace('{order_id}', 'SIM-2311-849201').replace('{order_code}', 'ACC-3012-A1B2C3').replace('{alias_id}', '1024');
       return `${base}${sp}`;
     }
 
@@ -3616,11 +3602,12 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
     // 100% DATA-DRIVEN 4-LANGUAGE × DUAL-AUTH CODE GENERATOR ([R12-04])
     function buildCodeSnippet(item, lang, authMode = activeAuthMode) {
       const fullUrl = getEndpointSampleUrl(item);
-      const canonicalPath = (item.path || '/').replace('{order_id}', 'SIM-2311-849201').split('?')[0];
+      const canonicalPath = (item.path || '/').replace('{order_id}', 'SIM-2311-849201').replace('{order_code}', 'ACC-3012-A1B2C3').replace('{alias_id}', '1024').split('?')[0];
       const isPost = item.method === 'POST';
       const hasBodyObj = item.requestBodySample !== null && item.requestBodySample !== undefined;
+      const normalizedBodyObj = hasBodyObj && typeof item.requestBodySample === 'string' ? JSON.parse(item.requestBodySample) : item.requestBodySample;
       const compactBodyStr = isPost
-        ? (hasBodyObj ? JSON.stringify(item.requestBodySample) : '')
+        ? (hasBodyObj ? JSON.stringify(normalizedBodyObj) : '')
         : '';
       const isBinary = item.responseType === 'binary';
 
@@ -4614,7 +4601,8 @@ while time.time() < deadline + 5:
     function copyCurrentRequestBody(btn) {
       const item = API_ENDPOINTS_DATA.find(e => e.id === activeEndpointId);
       if (!item || !item.requestBodySample) return;
-      copyText(JSON.stringify(item.requestBodySample, null, 2), 'Đã sao chép JSON Request Body!', null, btn);
+      const obj = typeof item.requestBodySample === 'string' ? JSON.parse(item.requestBodySample) : item.requestBodySample;
+      copyText(JSON.stringify(obj, null, 2), 'Đã sao chép JSON Request Body!', null, btn);
     }
 
     function copyCurrentResponse(btn) {
@@ -4713,7 +4701,7 @@ while time.time() < deadline + 5:
         `- Hỗ trợ \`iCloud Mail\` (\`icloud_rent\`, \`icloud_renew\`, đọc OTP) và \`MailFree\` (\`source_type: "mailfree"\`, đọc OTP).`,
         `- \`GET ${base}/api/v2/mail/packages\` (\`mail:read\`) — Lấy bảng giá đồng bộ động, tồn kho Mail iCloud (\`available_count\`), nguồn đọc đang mở (\`supported_sources\`).`,
         `- \`POST ${base}/api/v2/mail/orders\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`) — Thuê Mail iCloud mới 7 ngày (\`{"product_type": "icloud_rent"}\`, \`350đ\` TK Chính) hoặc tạo lẻ Mail Free (\`{"product_type": "mailfree_create"}\`, \`50đ\` Đa ví).`,
-        `- \`POST ${base}/api/v2/mail/attach\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`, timeout khuyến nghị \`>= 90s\`) — Gắn email vào Shopee kèm xác minh trực tiếp. Body: \`{"email_mode": "icloud" | "mailfree" | "self", "cookie": "...", "email": "...", "proxy": "..."}\` (\`email\` bắt buộc với \`self\`, \`proxy\` tùy chọn HTTP/SOCKS5). iCloud \`350đ\` TK Chính (fail vẫn giữ alias \`COMPLETED_EMAIL_ONLY\`); MailFree \`50đ\` Đa ví (fail hoàn \`100%\` \`422\`); Self \`80đ\` Đa ví (gắn OK mới trừ, fail \`0đ\`). Mất kết nối xác minh trả \`504 ATTACH_STATUS_UNKNOWN\`.`,
+        `- \`POST ${base}/api/v2/mail/attach\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`, timeout khuyến nghị \`>= 90s\`) — Gắn email vào Shopee kèm xác minh trực tiếp. Body: \`{"email_mode": "icloud" | "mailfree" | "self", "cookie": "...", "email": "...", "proxy": "..."}\` (\`email\` bắt buộc với \`self\`, \`proxy\` tùy chọn HTTP/SOCKS5). iCloud \`350đ\` TK Chính (fail vẫn giữ alias \`COMPLETED_EMAIL_ONLY\`); MailFree \`50đ\` Đa ví (fail hoàn \`100%\` \`422\`); Self \`80đ\` Đa ví (tạm giữ phí trước khi gắn; fail hoàn \`100%\` \`422\`; mất kết nối hậu kiểm giữ phí chờ đối soát \`504 ATTACH_STATUS_UNKNOWN\`). Mất kết nối xác minh trả \`504 ATTACH_STATUS_UNKNOWN\`.`,
         `- \`GET ${base}/api/v2/mail/orders/{order_id}\` (\`mail:read\`) — Tra cứu trạng thái đơn thuê / tạo / gắn / gia hạn Mail (\`MAIL-DDMM-XXXXXXXX\`).`,
         `- \`GET ${base}/api/v2/mail/icloud/aliases?filter=all&page=1&page_size=20\` (\`mail:read\`) — Danh sách Mail iCloud đã thuê (\`filter\`: \`active | expiring | expired | all | all_history\`).`,
         `- \`POST ${base}/api/v2/mail/icloud/aliases/{alias_id}/renew\` (\`mail:rent\`, tùy chọn \`Idempotency-Key\`) — Gia hạn +7 ngày (hỗ trợ cửa sổ ân hạn 1 giờ = \`3600s\`). Giá \`350đ/+7 ngày\`, **chỉ trừ TK Chính**.`,
