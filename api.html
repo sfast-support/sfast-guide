@@ -2514,7 +2514,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
       "modes": {
         "icloud": { "price": 350, "wallet_policy": "MAIN_BALANCE_ONLY", "api_enabled": true, "on_attach_fail": "KEEP_EMAIL_AND_FEE" },
         "mailfree": { "price": 50, "wallet_policy": "MULTI_WALLET", "api_enabled": true, "on_attach_fail": "REFUND_FULL" },
-        "self": { "price": 80, "wallet_policy": "MULTI_WALLET", "api_enabled": true, "on_attach_fail": "NO_CHARGE" }
+        "self": { "price": 80, "wallet_policy": "MULTI_WALLET", "api_enabled": true, "on_attach_fail": "REFUND_FULL" }
       }
     },
     {
@@ -2914,7 +2914,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           "Đặt HTTP Read Timeout tối thiểu 90 giây cho endpoint này.",
           "Khuyến nghị gửi kèm Idempotency-Key (8–128 ký tự). Hệ thống cache kết quả cuối (200, 422, 504 ATTACH_STATUS_UNKNOWN) để chống trừ tiền hoặc gắn trùng khi rớt mạng.",
           "Chế độ icloud (Chỉ TK Chính): nếu gắn thất bại vẫn giữ phí và cấp hộp thư iCloud 7 ngày (HTTP 200, status: COMPLETED_EMAIL_ONLY, email_rented: true).",
-          "Chế độ mailfree (Đa ví): nếu gắn thất bại hoàn 100% về đúng ví đã trừ (HTTP 422, refunded: true). Chế độ self (Đa ví): gắn thành công mới trừ tiền (thất bại 0đ).",
+          "Chế độ mailfree và self (Đa ví): tạm giữ phí trước khi gắn; nếu gắn thất bại hoàn 100% về đúng ví đã tạm giữ (HTTP 422, refunded: true, charged_amount: 0).",
           "Nếu truyền proxy riêng bị lỗi hoặc chết, hệ thống báo lỗi USER_PROXY_UNREACHABLE ngay lập tức và KHÔNG tự động đổi sang mạng máy chủ."
         ],
         params: [
@@ -2925,7 +2925,7 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { loc: "Body JSON", name: "email", type: "string", req: "Khi self", desc: "Địa chỉ email khách tự cung cấp (bắt buộc khi email_mode=\"self\", để trống với icloud/mailfree)." },
           { loc: "Body JSON", name: "proxy", type: "string", req: "Tùy chọn", desc: "Proxy riêng HTTP/SOCKS5 dạng ip:port, ip:port:user:pass, http://... hoặc socks5://..." }
         ],
-        billingNote: "Giá đồng bộ sống theo Bot /mail: iCloud 350đ/7d (TK Chính, fail vẫn giữ alias) · MailFree 50đ (Đa ví, fail hoàn 100%) · Tự cung cấp 80đ (Đa ví, thành công mới trừ).",
+        billingNote: "Giá đồng bộ sống theo Bot /mail: iCloud 350đ/7d (TK Chính, fail vẫn giữ alias) · MailFree 50đ (Đa ví, tạm giữ & fail hoàn 100%) · Tự cung cấp 80đ (Đa ví, tạm giữ & fail hoàn 100%).",
         requestBodySample: `{
   "email_mode": "mailfree",
   "cookie": "SPC_ST=YOUR_SHOPEE_COOKIE",
@@ -2974,11 +2974,11 @@ Content-Disposition: inline; filename="otp_SIM-2311-849201.ogg"
           { code: "COOKIE_EXPIRED_OR_INVALID", status: 400, retryable: false, desc: "Cookie Shopee sai định dạng hoặc đã hết hạn (chưa trừ phí).", retry: "Cập nhật cookie mới rồi gọi lại." },
           { code: "USER_PROXY_UNREACHABLE", status: 400, retryable: false, desc: "Proxy riêng không hợp lệ, bị chặn hoặc không thể kết nối (chưa trừ phí).", retry: "Kiểm tra lại proxy rồi gọi lại." },
           { code: "SHOPEE_EMAIL_ALREADY_BOUND", status: 409, retryable: false, desc: "Tài khoản Shopee đã có email liên kết từ trước (chưa trừ phí).", retry: "Đổi tài khoản Shopee khác." },
-          { code: "MAIL_ATTACH_FAILED", status: 422, retryable: false, desc: "Gắn email thất bại sau khi xác minh (mailfree đã hoàn 100%, self chưa trừ phí).", retry: "Kiểm tra trạng thái tài khoản trước khi thử lại." },
+          { code: "MAIL_ATTACH_FAILED", status: 422, retryable: false, desc: "Gắn email thất bại sau khi xác minh (mailfree và self đều đã hoàn 100% về ví đã tạm giữ, charged_amount: 0).", retry: "Kiểm tra trạng thái tài khoản trước khi thử lại." },
           { code: "MAIL_ATTACH_IN_PROGRESS", status: 429, retryable: true, desc: "Cookie đang được xử lý hoặc đạt giới hạn luồng gắn email đồng thời theo hạng.", retry: "Đọc header Retry-After rồi thử lại." },
           { code: "RATE_LIMITED", status: 429, retryable: true, desc: "Vượt tần suất gắn email theo hạng thành viên.", retry: "Đọc header Retry-After rồi thử lại." },
           { code: "MAIL_PROVIDER_BUSY", status: 503, retryable: true, desc: "Hàng đợi gắn email đang đầy tạm thời (chưa trừ phí).", retry: "Đọc header Retry-After rồi thử lại." },
-          { code: "ATTACH_STATUS_UNKNOWN", status: 504, retryable: false, desc: "Mất kết nối ở bước xác minh sau khi gửi yêu cầu gắn email (trạng thái UNKNOWN_VERIFYING).", retry: "Tra cứu lại GET /api/v2/mail/orders/{order_id} trước khi gửi đơn mới." }
+          { code: "ATTACH_STATUS_UNKNOWN", status: 504, retryable: false, desc: "Mất kết nối ở bước xác minh sau khi gửi yêu cầu gắn email (trạng thái UNKNOWN_VERIFYING, phí đang tạm giữ chờ đối soát).", retry: "Tra cứu lại GET /api/v2/mail/orders/{order_id} hoặc liên hệ hỗ trợ đối soát trước khi gửi đơn mới." }
         ]
       },
       {
